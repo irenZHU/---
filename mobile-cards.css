@@ -1,0 +1,90 @@
+/* Shared mobile card tokens, spacing, and swipe lanes for both pages. */
+@media (max-width:767px) {
+ :is(.product-page,.saws-page) { --mobile-card-padding:16px; --mobile-card-title:16px; --mobile-card-text-gap:8px; --mobile-card-number-gap:32px; }
+ :is(.product-page,.saws-page) [data-client-slider] .client-slider-nav { display:none; }
+ :is(.product-page,.saws-page) [data-client-slider] .client-slider { display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:calc(100% - 40px); gap:12px; margin-inline:calc(-1 * var(--gutter)); padding:0 var(--gutter); overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-inline:var(--gutter); scrollbar-width:none; }
+ :is(.product-page,.saws-page) [data-client-slider] .client-pagination { margin-top:20px; }
+ :is(.product-page,.saws-page) .equipment-support .client-pagination button:not([aria-current=true])::before { background:#cdd3da; }
+ :is(.product-page,.saws-page) :is(.construction-copy,.equipment-description-copy,.equipment-use-cases,.consultation-copy,.faq-assistance,.preparation-steps > li,.support-card,.client-expert-card,.client-product-card) { padding:var(--mobile-card-padding); }
+ :is(.product-page,.saws-page) :is(.construction-description,.equipment-description-copy,.equipment-use-cases,.consultation-request,.support-card,.client-product-copy) h3 { font-size:var(--mobile-card-title); line-height:1.3; font-weight:600; margin-bottom:var(--mobile-card-text-gap); }
+ :is(.product-page,.saws-page) .equipment-description-copy p { font-size:14px; line-height:1.6; }
+ :is(.product-page,.saws-page) .support-card { align-items:stretch; }
+ :is(.product-page,.saws-page) .support-card :is(.support-card-copy,.support-note,.support-links) { width:100%; max-width:none; align-self:stretch; }
+ :is(.product-page,.saws-page) .support-card .support-note { padding-right:0; }
+ :is(.product-page,.saws-page) .support-card-icon { align-self:flex-start; }
+ :is(.product-page,.saws-page) .client-expert-track { grid-template-rows:none; }
+ :is(.product-page,.saws-page) .client-expert-card { display:flex; flex-direction:column; grid-row:auto; }
+ :is(.product-page,.saws-page) .client-expert-number { font-size:24px; margin-bottom:var(--mobile-card-number-gap); }
+ :is(.product-page,.saws-page) .client-expert-title { margin:0 0 var(--mobile-card-text-gap); font-size:var(--mobile-card-title); line-height:1.3; text-transform:uppercase; }
+ :is(.product-page,.saws-page) .client-expert-title:empty { display:none; }
+ :is(.product-page,.saws-page) .client-expert-quote { margin-top:0; gap:12px; }
+ :is(.product-page,.saws-page) .client-expert-quote > img { width:24px; height:24px; }
+ :is(.product-page,.saws-page) .client-expert-quote p,:is(.product-page,.saws-page) .client-expert-person { font-size:14px; line-height:20px; }
+ :is(.product-page,.saws-page) .client-expert-person { margin-top:8px; }
+ :is(.product-page,.saws-page) .client-product-copy { margin-bottom:0; }
+ :is(.product-page,.saws-page) .client-product-compare { padding:8px 0 0; }
+ :is(.product-page,.saws-page) .client-product-bottom { padding-top:8px; }
+ :is(.product-page,.saws-page) .consultation-main h2 { padding:16px; font-size:16px; line-height:1.3; }
+ :is(.product-page,.saws-page) .consultation-main-footer { padding:16px; }
+ :is(.product-page,.saws-page) .consultation-request li p,:is(.product-page,.saws-page) .consultation-note { font-size:14px; }
+ :is(.product-page,.saws-page) .faq-assistance-intro { margin-top:8px; }
+ :is(.product-page,.saws-page) :is([role="tablist"],.product-section-nav),
+ .product-page .construction-tab-nav .construction-tabs { padding-right:max(var(--gutter),calc(100vw - var(--gutter) - var(--last-tab-width,100vw))); }
+}
+@media (max-width:767px) {
+ :is(.product-page,.saws-page) [data-client-slider] [data-card-track] { display:grid; grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:calc(100% - 40px); gap:12px; margin-inline:calc(-1 * var(--gutter)); padding:0 var(--gutter); overflow-x:auto; scroll-snap-type:x mandatory; scroll-padding-inline:var(--gutter); scrollbar-width:none; }
+ [data-card-track] > * { scroll-snap-align:start; min-width:0; }
+ [data-card-track]::-webkit-scrollbar { display:none; }
+ .saws-related .client-pagination button:not([aria-current=true])::before { background:#cdd3da; }
+ :is(.product-page,.saws-page) .client-product-image { height:auto; aspect-ratio:4 / 3; }
+ :is(.product-page,.saws-page) .client-product-card .client-buy { height:40px; min-height:40px; padding:0 20px; font-size:14px; opacity:1; }
+ .saws-page { --tabs-content-gap:20px; }
+ .saws-page .saws-catalog h1 { font-size:32px; line-height:1.125; }
+ .saws-page .saws-section-heading h2,.saws-page .client-home-catalog h2 { font-size:28px; line-height:1.1; font-weight:500; }
+ .saws-page .saws-toolbar { gap:8px; }
+ .saws-page .saw-filter-panel { left:0; right:auto; transform:none; width:100%; }
+ .saws-page .saw-filter-option { font-size:14px; line-height:20px; }
+ .saws-page .saw-detail-summary h2 { font-size:32px; line-height:1.125; margin:16px 0 8px; }
+ .saws-page .saw-detail-summary .saw-price { font-size:24px; }
+ .saws-page .saw-price { flex-direction:column; align-items:flex-start; gap:4px; }
+ .saws-page .saw-detail-preview .gallery-step { display:none; }
+ .saws-page .saw-detail-thumbs { gap:8px; }
+ .saws-page #saw-dialog-content { padding:56px 16px 16px; }
+ .saws-page .saw-detail-photo { height:auto; aspect-ratio:16 / 9; }
+ .saws-page .saw-detail-body h3 { font-size:16px; line-height:1.3; margin-bottom:8px; }
+ .saws-page .saw-specs > div { flex-direction:column; gap:2px; padding-block:8px; border-color:#cdd3da; }
+ .saws-page .saw-specs dt { font-size:12px; line-height:16px; }
+ .saws-page .saw-specs dd { font-size:14px; line-height:20px; text-align:left; }
+ .saws-page .client-home-catalog .catalog { padding-inline:20px; }
+ .saws-page .client-home-catalog .catalog__card { padding:16px; }
+ .saws-page .client-home-catalog .catalog__card-title { font-size:16px; line-height:1.3; }
+ .saws-page .client-home-catalog .catalog__card-count { font-size:24px; }
+}
+@media(max-width:767px) {
+ .product-page .faq-rebuilt summary { padding:12px 16px; min-height:56px; gap:16px; }
+ .product-page .faq-rebuilt .answer { padding:0 16px 12px; }
+ .product-page .product-buybar { background:var(--accent); }
+ .saws-page #saws-grid { gap:8px; }
+ .product-page .faq-quick-facts { display:none; }
+ .product-page .gallery { padding-top:0; }
+}
+@media(max-width:767px) {
+ .product-page .construction-photo,.product-page .construction-copy { touch-action:pan-y pinch-zoom; }
+ .product-page .construction-photo img { user-select:none; -webkit-user-drag:none; }
+}
+
+@media(max-width:767px) {
+ .product-page .zoom-button { touch-action:pan-y pinch-zoom; }
+ .product-page .main-product-image { user-select:none; -webkit-user-drag:none; }
+}
+@media(max-width:767px) {
+ .product-page .construction-media,.product-page .construction-photo { background:#fff; }
+}
+@media(max-width:767px) {
+ .product-page .construction-photo-nav { grid-template-columns:40px minmax(0,1fr) 40px; }
+ .product-page .construction-photo-nav .gallery-step { display:grid; }
+}
+@media(max-width:767px) {
+ .product-page .construction-photo-nav { display:flex; justify-content:center; }
+ .product-page .construction-copy .construction-description { margin-top:12px; }
+}

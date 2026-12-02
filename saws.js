@@ -1,0 +1,105 @@
+'use strict';
+(() => {
+ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+ const products=JSON.parse($('#saws-data').textContent), byId=new Map(products.map(p=>[p.id,p]));
+ const money=n=>new Intl.NumberFormat('ru-RU').format(Number(String(n).replace(',','.')))+' ₽';
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
+ const form=$('#saws-filters'), grid=$('#saws-grid'), cards=$$('[data-card]',grid), search=$('#saw-search');
+ const dialog=$('#saw-dialog'), content=$('#saw-dialog-content');
+ let cart=[], compare=new Set(), currentProduct=null, photoIndex=0, toastTimer;
+ try { const value=JSON.parse(localStorage.getItem('krom-cart')||'[]');cart=Array.isArray(value)?value.filter(x=>x&&typeof x.name==='string'&&Number.isFinite(x.price)&&x.quantity>0):[];compare=new Set(JSON.parse(localStorage.getItem('krom-saws-compare')||'[]').filter(id=>byId.has(id))); } catch {}
+ const toast=message=>{clearTimeout(toastTimer);$('.toast').textContent=message;$('.toast').hidden=false;toastTimer=setTimeout(()=>$('.toast').hidden=true,3200);};
+ function saveCart(){try{localStorage.setItem('krom-cart',JSON.stringify(cart));}catch{}const count=cart.reduce((sum,p)=>sum+p.quantity,0);$('.cart-count').hidden=count===0;$('.cart-count').textContent=count;}
+ function saveCompare(){try{localStorage.setItem('krom-saws-compare',JSON.stringify([...compare]));}catch{}$$('[data-compare]').forEach(x=>x.checked=compare.has(x.dataset.compare));$('#compare-count').textContent=compare.size;$('.saws-compare-bar').hidden=!compare.size;}
+ function updateFilters(){
+  const selected={diameter:$$('[name=diameter]:checked',form).map(x=>x.value),type:$$('[name=type]:checked',form).map(x=>x.value)};
+  const min=form.elements.min.value===''?0:Number(form.elements.min.value), max=form.elements.max.value===''?Infinity:Number(form.elements.max.value);
+  const normalize=s=>s.replace(/\s+/g,' ').trim().toLocaleLowerCase('ru');
+  const query=normalize(search.value);
+  const match=p=>Number(p.price)>=min&&Number(p.price)<=max&&(!query||normalize(p.title+' '+p.description+' '+p.characteristics.map(x=>x.value).join(' ')).includes(query))&&Object.entries(selected).every(([name,values])=>!values.length||p.characteristics.some(x=>x.title===(name==='diameter'?'Диаметр':'Тип')&&values.includes(x.value)));
+  const order=cards;
+  let count=0;order.forEach(card=>{card.hidden=!match(byId.get(card.dataset.card));if(!card.hidden)count++;grid.append(card);});
+  $('.saws-empty').hidden=!!count;
+  const chips=Object.entries(selected).flatMap(([key,values])=>values.map(value=>({key,value,label:value})));
+  if(form.elements.min.value)chips.push({key:'min',value:'',label:'От '+money(min)});
+  if(form.elements.max.value)chips.push({key:'max',value:'',label:'До '+money(max)});
+  const badge=$('.saws-filter-badge');badge.hidden=!chips.length;badge.textContent=chips.length;
+  $('#active-filters').innerHTML=chips.map(c=>`<button type="button" data-clear-filter="${c.key}" data-value="${esc(c.value)}" aria-label="Убрать фильтр: ${esc(c.label)}">${esc(c.label)}<span aria-hidden="true">×</span></button>`).join('')+(chips.length?'<button type="button" class="filter-clear-all" data-reset-all>Сбросить всё</button>':'');
+  $$('[data-filter-toggle]').forEach(button=>{const key=button.dataset.filterToggle;const n=key==='price'?Number(!!(form.elements.min.value||form.elements.max.value)):selected[key].length;button.classList.toggle('is-selected',n>0);$('[data-filter-count]',button).textContent=n?' · '+n:'';});
+ }
+ // A single form is moved into the mobile drawer, preserving desktop filtering.
+ const filterDrawer=$('#saws-filter-drawer'), filterButton=$('.saws-filter-button');
+ const formHome=document.createComment('desktop filters');form.before(formHome);
+ const mobileFilters=matchMedia('(max-width:767px)');
+ let filterSnapshot=[], drawerClosing=false;
+ const filterInputs=()=>$$('input',form);
+ function restoreFilters(){filterSnapshot.forEach(({input,value,checked})=>{input.value=value;input.checked=checked;});}
+ function closeFilterDrawer(apply=false,immediate=false){
+  if(!filterDrawer.open||drawerClosing)return;
+  drawerClosing=true;
+  if(apply)updateFilters();else restoreFilters();
+  filterButton.setAttribute('aria-expanded','false');
+  const finish=()=>{filterDrawer.close();filterDrawer.classList.remove('is-closing');drawerClosing=false;};
+  if(immediate||matchMedia('(prefers-reduced-motion:reduce)').matches)finish();
+  else{filterDrawer.classList.add('is-closing');setTimeout(finish,240);}
+ }
+ function placeFilters(){
+  if(!mobileFilters.matches){closeFilterDrawer(false,true);formHome.after(form);closeFilters();}
+  else $('.saws-filter-drawer-body').append(form);
+ }
+ filterButton.addEventListener('click',()=>{
+  if(!mobileFilters.matches)return;
+  filterSnapshot=filterInputs().map(input=>({input,value:input.value,checked:input.checked}));
+  closeFilters();filterDrawer.showModal();filterButton.setAttribute('aria-expanded','true');
+  const first=$('[data-filter-toggle]',form);first.setAttribute('aria-expanded','true');document.getElementById(first.getAttribute('aria-controls')).hidden=false;
+ });
+ $('[data-filter-drawer-close]').addEventListener('click',()=>closeFilterDrawer());
+ filterDrawer.addEventListener('cancel',e=>{e.preventDefault();closeFilterDrawer();});
+ filterDrawer.addEventListener('click',e=>{if(e.target!==filterDrawer)return;const r=filterDrawer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right)closeFilterDrawer();});
+ mobileFilters.addEventListener('change',placeFilters);placeFilters();
+ form.addEventListener('input',e=>{if(e.target.type==='number'&&!filterDrawer.open)updateFilters();});
+ form.addEventListener('change',()=>{if(!filterDrawer.open)updateFilters();});
+ form.addEventListener('submit',e=>{e.preventDefault();if(filterDrawer.open)closeFilterDrawer(true);else{updateFilters();closeFilters();}});
+ form.addEventListener('reset',()=>setTimeout(()=>{if(!filterDrawer.open)updateFilters();},0));search.addEventListener('input',updateFilters);
+ function openDialog(markup,title){content.innerHTML=markup;dialog.setAttribute('aria-label',title);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;}
+ function closeProductHash(){if(location.hash.startsWith('#product-'))history.replaceState(null,'',location.pathname+location.search);}
+ dialog.addEventListener('close',()=>{closeProductHash();currentProduct=null;});
+ $('.saw-dialog-close',dialog).addEventListener('click',()=>dialog.close());
+ [dialog].forEach(el=>el.addEventListener('click',event=>{if(event.target!==el)return;const r=el.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)el.close();}));
+ function quantity(p){return `<div class="saw-quantity" role="group" aria-label="Количество"><button type="button" data-qty="-1" aria-label="Уменьшить количество">−</button><input type="number" min="1" max="${esc(p.quantity||'999')}" value="1" inputmode="numeric" aria-label="Количество"><button type="button" data-qty="1" aria-label="Увеличить количество">+</button></div>`;}
+ // Only the client's text formatting is retained; scripts and attributes are never inserted.
+ function safeDescription(raw){const doc=new DOMParser().parseFromString(raw,'text/html');const allowed=new Set(['P','BR','UL','OL','LI','STRONG','B','EM','I']);function clean(node){if(node.nodeType===Node.TEXT_NODE)return esc(node.textContent);if(node.nodeType!==Node.ELEMENT_NODE)return '';if(['SCRIPT','STYLE','IFRAME','OBJECT'].includes(node.tagName))return '';const inner=[...node.childNodes].map(clean).join('');return allowed.has(node.tagName)?`<${node.tagName.toLowerCase()}>${inner}${node.tagName==='BR'?'':`</${node.tagName.toLowerCase()}>`}`:inner;}return [...doc.body.childNodes].map(clean).join('');}
+ function showProduct(id){const p=byId.get(id);if(!p)return;currentProduct=p;photoIndex=0;history.replaceState(null,'','#product-'+id);
+  const thumbs=p.images.map((src,i)=>`<button type="button" data-photo="${i}" aria-label="Фото ${i+1}" aria-pressed="${i===0}"><img src="${src}" alt="" loading="lazy"></button>`).join('');
+  openDialog(`<div class="saw-detail-grid"><div class="saw-detail-gallery"><img class="saw-detail-photo" src="${p.images[0]}" alt="${esc(p.title)} — фото 1"><div class="saw-detail-preview"><button class="gallery-step gallery-step-prev" data-photo-step="-1" aria-label="Предыдущее фото">${arrow}</button><div class="saw-detail-thumbs">${thumbs}</div><button class="gallery-step" data-photo-step="1" aria-label="Следующее фото">${arrow}</button></div></div><div class="saw-detail-summary"><span class="saw-stock">${Number(p.quantity)>0?'В наличии':'Под заказ'}</span><h2>${esc(p.title)}</h2><p>${esc(p.description)}</p><div class="saw-price">${money(p.price)}${p.oldPrice?'<del>'+money(p.oldPrice)+'</del>':''}</div><div class="saw-buy-row">${quantity(p)}<button class="button" data-buy="${id}">В корзину</button></div><a class="saw-link" href="https://krom-stanki.ru/delivery" target="_blank" rel="noopener">Оплата и доставка ${arrow}</a></div></div><div class="saw-detail-body"><div><h3>Описание</h3><div class="saw-description">${safeDescription(p.detailsHtml)}</div></div><div><h3>Характеристики</h3><dl class="saw-specs">${p.characteristics.map(x=>`<div><dt>${esc(x.title)}</dt><dd>${esc(x.value)}</dd></div>`).join('')||'<p>Подробности уточните у менеджера.</p>'}</dl></div></div>`,p.title);
+ }
+ function selectPhoto(i){if(!currentProduct)return;photoIndex=(i+currentProduct.images.length)%currentProduct.images.length;$('.saw-detail-photo').src=currentProduct.images[photoIndex];$('.saw-detail-photo').alt=currentProduct.title+' — фото '+(photoIndex+1);$$('[data-photo]').forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.photo)===photoIndex)));const thumb=$(`[data-photo="${photoIndex}"]`);thumb.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});}
+ function showCart(){openDialog(`<div class="saw-simple-dialog"><h2>Корзина</h2>${cart.length?`<ul class="saw-cart-list">${cart.map((p,i)=>`<li><div><strong>${esc(p.name)}</strong><p>${p.quantity} × ${money(p.price)}</p></div><button data-remove="${i}">Удалить</button></li>`).join('')}</ul><p class="saw-cart-total">Итого: ${money(cart.reduce((sum,p)=>sum+p.price*p.quantity,0))}</p><p>Для оформления заказа отправьте список менеджеру. Корзина сохранена в этом браузере.</p><a class="button" href="mailto:sales@krom-stanki.ru?subject=${encodeURIComponent('Заказ пил KROM')}&body=${encodeURIComponent(cart.map(p=>`${p.name}: ${p.quantity} шт., ${money(p.price)} за шт.`).join('\n'))}">Отправить список менеджеру</a>`:'<p>В корзине пока нет товаров. Выберите пилу и нажмите «В корзину».</p>'}</div>`,'Корзина');}
+ function showComparison(){const list=[...compare].map(id=>byId.get(id));const keys=[...new Set(list.flatMap(p=>p.characteristics.map(x=>x.title)))];openDialog(`<div class="saw-simple-dialog"><h2>Сравнение пил</h2><div class="saw-comparison"><table><thead><tr><th>Параметр</th>${list.map(p=>`<th>${esc(p.title)}</th>`).join('')}</tr></thead><tbody><tr><th>Цена</th>${list.map(p=>`<td>${money(p.price)}</td>`).join('')}</tr>${keys.map(key=>`<tr><th>${esc(key)}</th>${list.map(p=>`<td>${p.characteristics.filter(x=>x.title===key).map(x=>esc(x.value)).join(' / ')||'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`,'Сравнение пил');}
+ function contact(){openDialog('<div class="saw-simple-dialog"><h2>Связаться с КРОМ</h2><p>Поможем подобрать пилы для вашего оборудования и уточнить наличие, оплату и доставку.</p><p><a class="saw-link" href="tel:88005005920">8 (800) 500-59-20</a><br><a class="saw-link" href="mailto:sales@krom-stanki.ru">sales@krom-stanki.ru</a></p></div>','Связаться с КРОМ');}
+ function closeFilters(except=null){$$('[data-filter-toggle]').forEach(button=>{if(button===except)return;button.setAttribute('aria-expanded','false');document.getElementById(button.getAttribute('aria-controls')).hidden=true;});}
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){const open=$('[data-filter-toggle][aria-expanded=true]');if(open){closeFilters();open.focus();}}});
+ document.addEventListener('click',e=>{
+  const toggle=e.target.closest('[data-filter-toggle]');if(toggle){const open=toggle.getAttribute('aria-expanded')!=='true';closeFilters(toggle);toggle.setAttribute('aria-expanded',String(open));document.getElementById(toggle.getAttribute('aria-controls')).hidden=!open;return;}
+  if(!e.target.closest('.saw-filter'))closeFilters();
+  const reset=e.target.closest('[data-reset-filter]');if(reset){const key=reset.dataset.resetFilter;if(key==='price'){form.elements.min.value='';form.elements.max.value='';}else $$('input[type=checkbox]',form).filter(x=>x.name===key).forEach(x=>x.checked=false);if(!filterDrawer.open)updateFilters();return;}
+
+  const detail=e.target.closest('[data-detail]');if(detail){e.preventDefault();showProduct(detail.dataset.detail);return;}
+  const q=e.target.closest('[data-qty]');if(q){const input=$('input',q.closest('.saw-quantity'));input.value=Math.min(Number(input.max)||999,Math.max(1,(Number(input.value)||1)+Number(q.dataset.qty)));return;}
+  const buy=e.target.closest('[data-buy]');if(buy){const p=byId.get(buy.dataset.buy),row=buy.closest('.saw-buy-row'),input=row?$('input',row):null;let quantity=Math.max(1,Math.floor(Number(input?.value)||1));const existing=cart.find(x=>x.name===p.title),max=Number(p.quantity);if(max<=0){contact();return;}quantity=Math.min(quantity,max-(existing?.quantity||0));if(quantity<=0){toast('В корзине уже всё доступное количество этого товара');return;}if(existing)existing.quantity+=quantity;else cart.push({name:p.title,price:Number(p.price),quantity});saveCart();toast('Добавлено в корзину: '+quantity+' шт.');return;}
+  const remove=e.target.closest('[data-remove]');if(remove){cart.splice(Number(remove.dataset.remove),1);saveCart();showCart();return;}
+  const chip=e.target.closest('[data-clear-filter]');if(chip){if(['min','max'].includes(chip.dataset.clearFilter))form.elements[chip.dataset.clearFilter].value='';else $$('input',form).filter(x=>x.name===chip.dataset.clearFilter&&x.value===chip.dataset.value).forEach(x=>x.checked=false);updateFilters();return;}
+  if(e.target.closest('[data-reset-all]')){form.reset();search.value='';updateFilters();}
+  if(e.target.closest('[data-show-compare]'))showComparison();
+  if(e.target.closest('[data-clear-compare]')){compare.clear();saveCompare();}
+  const photo=e.target.closest('[data-photo]');if(photo)selectPhoto(Number(photo.dataset.photo));
+  const step=e.target.closest('[data-photo-step]');if(step)selectPhoto(photoIndex+Number(step.dataset.photoStep));
+  const action=e.target.closest('[data-dialog]');if(action){switch(action.dataset.dialog){case'cart':showCart();break;case'search':$('#catalog').scrollIntoView();search.focus({preventScroll:true});break;case'account':openDialog('<div class="saw-simple-dialog"><h2>Личный кабинет</h2><p>Личный кабинет доступен на сайте КРОМ.</p><a class="button" href="https://krom-stanki.ru/">Перейти на сайт КРОМ</a></div>','Личный кабинет');break;case'bonus':openDialog('<div class="saw-simple-dialog"><h2>Бонусы КРОМ</h2><p>Условия начисления и использования бонусов уточните у менеджера.</p><a class="button" href="tel:88005005920">8 (800) 500-59-20</a></div>','Бонусы КРОМ');break;default:contact();}}
+ });
+ document.addEventListener('change',e=>{if(e.target.matches('[data-compare]')){const id=e.target.dataset.compare;if(e.target.checked)compare.add(id);else compare.delete(id);saveCompare();}if(e.target.matches('.saw-quantity input'))e.target.value=Math.max(1,Math.min(Number(e.target.max)||999,Math.floor(Number(e.target.value)||1)));});
+ $('.menu-toggle').addEventListener('click',e=>{if(matchMedia('(max-width:767px)').matches)return;const expanded=e.currentTarget.getAttribute('aria-expanded')!=='true';e.currentTarget.setAttribute('aria-expanded',expanded);$('#navigation').classList.toggle('is-open',expanded);});
+ $$('#navigation a').forEach(a=>a.addEventListener('click',()=>{$('#navigation').classList.remove('is-open');$('.menu-toggle').setAttribute('aria-expanded','false');}));
+ const header=$('.header');new ResizeObserver(()=>document.documentElement.style.setProperty('--header-height',header.getBoundingClientRect().height+'px')).observe(header);const onScroll=()=>header.classList.toggle('is-scrolled',scrollY>8);addEventListener('scroll',onScroll,{passive:true});onScroll();
+ saveCart();saveCompare();updateFilters();if(location.hash.startsWith('#product-'))showProduct(location.hash.slice(9));
+})();
