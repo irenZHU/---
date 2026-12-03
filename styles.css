@@ -1247,11 +1247,10 @@ body:is(.product-page,.saws-page) .site :is(h1,h2,h3,h4) { letter-spacing:-0.5px
 .product-features::before { content:""; position:absolute; top:0; left:calc(-1 * var(--summary-inset)); right:calc(-1 * var(--summary-inset)); height:1px; background:var(--line); }
 
 /* Compact benefit rows with a small brand accent. */
-.product-features { list-style:none; margin-bottom:0; padding-left:0; gap:12px 24px; }
+.product-features { list-style:none; margin-bottom:0; padding-left:0; gap:18px 24px; }
 .product-features > li { position:relative; min-width:0; padding-left:12px; font-size:14px; line-height:20px; }
 .product-features > li::before { content:""; position:absolute; top:7px; left:0; width:5px; height:5px; background:var(--accent); }
 .product-features strong { display:block; font-weight:600; color:var(--ink); }
-.product-features > li > span { display:block; margin-top:2px; font-weight:400; color:#62666c; }
 .product-page .product-proposal { border-color:var(--line); }
 /* Shift the hero's column boundary ten percentage points to the right. */
 @media(min-width:1200px) {
@@ -1710,7 +1709,7 @@ body:has(.zoom-dialog[open]) { overflow:hidden; }
 .product-page .equipment-description-copy > h3 + p,.product-page .equipment-description-copy > p + p { margin-top:8px; }
 
 /* Hero benefits: the same red tile dimensions as preparation arrows. */
-.product-features > li { padding-left:36px; min-height:24px; }
+.product-features > li { display:flex; align-items:center; padding-left:36px; min-height:24px; }
 .product-features > li::before { content:none; }
-.product-feature-icon { position:absolute; left:0; top:0; display:grid; place-items:center; width:24px; height:24px; border-radius:4px; background:var(--accent); }
+.product-feature-icon { position:absolute; left:0; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:24px; height:24px; border-radius:4px; background:var(--accent); }
 .product-feature-icon img { width:20px; height:20px; object-fit:contain; }

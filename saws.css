@@ -209,3 +209,25 @@ body:has(dialog[open]) { overflow: hidden; }
 /* Focus belongs to the complete search field, not a blue inner rectangle. */
 .saws-search input:focus,.saws-search input:focus-visible { outline:none; }
 .saws-search:focus-within { box-shadow:inset 0 0 0 1px var(--ink); }
+
+.saw-quick-filters, .saw-audit-spec, #saw-result-count { display: none; }
+.saw-series-group:not([hidden]) { display: contents; }
+.saw-series-group > h2 { display: none; }
+.saw-series-group > .saws-grid { display: contents; }
+@media (min-width: 768px) {
+ .saw-quick-filters { display: flex; flex-wrap: wrap; gap: 10px 24px; margin: 16px 0; }
+ .saw-quick-filters fieldset { min-inline-size: 0; margin: 0; padding: 0; border: 0; }
+ .saw-quick-filters legend { margin-bottom: 4px; font-size: 13px; font-weight: 600; }
+ .saw-filter-tabs { display: flex; flex-wrap: wrap; gap: 4px; }
+ .saw-filter-tabs label { position: relative; cursor: pointer; }
+ .saw-filter-tabs input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+ .saw-filter-tabs span { display: flex; align-items: center; min-height: 34px; padding: 4px 10px; border-radius: 4px; background: var(--surface); font-size: 13px; }
+ .saw-filter-tabs label:hover span { background: #dce2e9; }
+ .saw-filter-tabs input:checked + span { background: var(--ink); color: #fff; }
+ .saw-filter-tabs input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+ #saw-result-count { display: block; margin-bottom: 8px; }
+ .saw-series-group:not([hidden]) { display: block; grid-column: 1 / -1; }
+ .saw-series-group > h2 { display: block; margin-bottom: 12px; }
+ .saw-series-group > .saws-grid { display: grid; }
+ .saws-page .saw-card .saw-audit-spec { display: block; margin-top: 6px; }
+}

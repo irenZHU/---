@@ -3,7 +3,10 @@
  const root=document.querySelector('#pick');if(!root)return;
  const data=JSON.parse(document.querySelector('#picker-data').textContent);
  const products=new Map(data.products.map(p=>[p.id,p]));
- const state={machine:null,mainId:null,subId:null,step:'machine'};
+ const preset=products.get(new URLSearchParams(location.search).get('main'));
+ const state=preset?.kind==='main' && !preset.withoutScoring && Number.isFinite(preset.cut)
+  ? {machine:preset.machine,mainId:preset.id,subId:null,step:'scoring'}
+  : {machine:null,mainId:null,subId:null,step:'machine'};
  const panel=root.querySelector('#picker-panel'),summary=root.querySelector('#picker-summary-items'),total=root.querySelector('#picker-summary-total'),feedback=root.querySelector('#picker-feedback');
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const t=(key,vars={})=>String(data.copy[key]??'').replace(/\{(\w+)\}/g,(_,k)=>vars[k]??'');

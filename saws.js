@@ -12,20 +12,40 @@
  const toast=message=>{clearTimeout(toastTimer);$('.toast').textContent=message;$('.toast').hidden=false;toastTimer=setTimeout(()=>$('.toast').hidden=true,3200);};
  function saveCart(){try{localStorage.setItem('krom-cart',JSON.stringify(cart));}catch{}const count=cart.reduce((sum,p)=>sum+p.quantity,0);$('.cart-count').hidden=count===0;$('.cart-count').textContent=count;}
  function saveCompare(){try{localStorage.setItem('krom-saws-compare',JSON.stringify([...compare]));}catch{}$$('[data-compare]').forEach(x=>x.checked=compare.has(x.dataset.compare));$('#compare-count').textContent=compare.size;$('.saws-compare-bar').hidden=!compare.size;}
+ const quick = $('.saw-quick-filters');
+ const quickKeys = ['machine', 'kind', 'material'];
+ quickKeys.forEach(key => {
+  const value = new URLSearchParams(location.search).get(key);
+  const input = $$('input', quick).find(item => item.name === key && item.value === value);
+  if (input) input.checked = true;
+ });
+ quick.addEventListener('change', updateFilters);
  function updateFilters(){
+  const values = Object.fromEntries(quickKeys.map(key => [key, $(`[name=${key}]:checked`, quick).value]));
+  const params = new URLSearchParams(location.search);
+  quickKeys.forEach(key => values[key] ? params.set(key, values[key]) : params.delete(key));
+  if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
+  const matchesQuick = ({picker}) => {
+   const {machine, kind, material} = values;
+   const productMaterial = picker.material === 'Алмаз PCD' ? 'pcd' : picker.material ? 'tct' : '';
+   return (!machine || picker.machine === machine) && (!kind || picker.kind === kind)
+    && (!material || (material === 'anti' ? picker.series === 'ANTISCOL' : material === productMaterial));
+  };
   const selected={diameter:$$('[name=diameter]:checked',form).map(x=>x.value),type:$$('[name=type]:checked',form).map(x=>x.value)};
   const min=form.elements.min.value===''?0:Number(form.elements.min.value), max=form.elements.max.value===''?Infinity:Number(form.elements.max.value);
   const normalize=s=>s.replace(/\s+/g,' ').trim().toLocaleLowerCase('ru');
   const query=normalize(search.value);
-  const match=p=>Number(p.price)>=min&&Number(p.price)<=max&&(!query||normalize(p.title+' '+p.description+' '+p.characteristics.map(x=>x.value).join(' ')).includes(query))&&Object.entries(selected).every(([name,values])=>!values.length||p.characteristics.some(x=>x.title===(name==='diameter'?'Диаметр':'Тип')&&values.includes(x.value)));
+  const match=p=>matchesQuick(p)&&Number(p.price)>=min&&Number(p.price)<=max&&(!query||normalize(p.title+' '+p.description+' '+p.characteristics.map(x=>x.value).join(' ')).includes(query))&&Object.entries(selected).every(([name,values])=>!values.length||p.characteristics.some(x=>x.title===(name==='diameter'?'Диаметр':'Тип')&&values.includes(x.value)));
   const order=cards;
-  let count=0;order.forEach(card=>{card.hidden=!match(byId.get(card.dataset.card));if(!card.hidden)count++;grid.append(card);});
+  let count=0;order.forEach(card=>{card.hidden=!match(byId.get(card.dataset.card));if(!card.hidden)count++;});
+  $$('.saw-series-group',grid).forEach(group => { group.hidden = !$('[data-card]:not([hidden])',group); });
+  $('#saw-result-count').textContent = `Показано ${count} из ${cards.length}`;
   $('.saws-empty').hidden=!!count;
   const chips=Object.entries(selected).flatMap(([key,values])=>values.map(value=>({key,value,label:value})));
   if(form.elements.min.value)chips.push({key:'min',value:'',label:'От '+money(min)});
   if(form.elements.max.value)chips.push({key:'max',value:'',label:'До '+money(max)});
   const badge=$('.saws-filter-badge');badge.hidden=!chips.length;badge.textContent=chips.length;
-  $('#active-filters').innerHTML=chips.map(c=>`<button type="button" data-clear-filter="${c.key}" data-value="${esc(c.value)}" aria-label="Убрать фильтр: ${esc(c.label)}">${esc(c.label)}<span aria-hidden="true">×</span></button>`).join('')+(chips.length?'<button type="button" class="filter-clear-all" data-reset-all>Сбросить всё</button>':'');
+  $('#active-filters').innerHTML=chips.map(c=>`<button type="button" data-clear-filter="${c.key}" data-value="${esc(c.value)}" aria-label="Убрать фильтр: ${esc(c.label)}">${esc(c.label)}<span aria-hidden="true">×</span></button>`).join('')+(chips.length||query||Object.values(values).some(Boolean)?'<button type="button" class="filter-clear-all" data-reset-all>Сбросить всё</button>':'');
   $$('[data-filter-toggle]').forEach(button=>{const key=button.dataset.filterToggle;const n=key==='price'?Number(!!(form.elements.min.value||form.elements.max.value)):selected[key].length;button.classList.toggle('is-selected',n>0);$('[data-filter-count]',button).textContent=n?' · '+n:'';});
  }
  // A single form is moved into the mobile drawer, preserving desktop filtering.
@@ -90,7 +110,7 @@
   const buy=e.target.closest('[data-buy]');if(buy){const p=byId.get(buy.dataset.buy),row=buy.closest('.saw-buy-row'),input=row?$('input',row):null;let quantity=Math.max(1,Math.floor(Number(input?.value)||1));const existing=cart.find(x=>x.name===p.title),max=Number(p.quantity);if(max<=0){contact();return;}quantity=Math.min(quantity,max-(existing?.quantity||0));if(quantity<=0){toast('В корзине уже всё доступное количество этого товара');return;}if(existing)existing.quantity+=quantity;else cart.push({name:p.title,price:Number(p.price),quantity});saveCart();toast('Добавлено в корзину: '+quantity+' шт.');return;}
   const remove=e.target.closest('[data-remove]');if(remove){cart.splice(Number(remove.dataset.remove),1);saveCart();showCart();return;}
   const chip=e.target.closest('[data-clear-filter]');if(chip){if(['min','max'].includes(chip.dataset.clearFilter))form.elements[chip.dataset.clearFilter].value='';else $$('input',form).filter(x=>x.name===chip.dataset.clearFilter&&x.value===chip.dataset.value).forEach(x=>x.checked=false);updateFilters();return;}
-  if(e.target.closest('[data-reset-all]')){form.reset();search.value='';updateFilters();}
+  if(e.target.closest('[data-reset-all]')){form.reset();$$('input',quick).forEach(input => {input.checked=input.defaultChecked;});search.value='';updateFilters();}
   if(e.target.closest('[data-show-compare]'))showComparison();
   if(e.target.closest('[data-clear-compare]')){compare.clear();saveCompare();}
   const photo=e.target.closest('[data-photo]');if(photo)selectPhoto(Number(photo.dataset.photo));
