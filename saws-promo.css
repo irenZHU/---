@@ -645,3 +645,47 @@
 
 .saw-kits + .saw-documents,
 .saws-promo-page .saw-benefits + .saw-faq { padding-block-start: calc(var(--section-space) / 2); }
+
+.hero-price { display: grid; gap: 8px; margin-inline: 0; margin-bottom: 0; }
+.hero-price > div { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.hero-price dt { color: #bdbdbd; font-size: 13px; }
+.hero-price dd { margin: 0; font-size: clamp(16px, 1.5vw, 24px); font-weight: 600; }
+
+
+
+.saw-cut-proof { padding: clamp(28px, 5vw, 64px) clamp(16px, 3vw, 40px); }
+.saw-cut-proof-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 24px; margin-bottom: 24px; }
+.saw-cut-proof-heading h2 { font-size: clamp(24px, 2.4vw, 36px); line-height: 1.15; font-weight: 600; }
+.saw-cut-proof-heading p { max-width: 670px; margin-top: 12px; color: #55595f; line-height: 1.55; }
+.saw-proof-modes { display: flex; flex-wrap: wrap; gap: 8px; }
+.saw-proof-mode { padding: 10px 14px; border: 1px solid #dfe2e6; border-radius: 4px; background: #f2f4f6; color: #333; font: inherit; cursor: pointer; }
+.saw-proof-mode.is-active { background: #3d3d3d; color: white; }
+.saw-compare-stage { position: relative; isolation: isolate; aspect-ratio: 2.5; min-height: 215px; overflow: hidden; border-radius: 4px; background: #ddd; }
+.saw-compare-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.saw-compare-before { clip-path: inset(0 calc(100% - var(--split)) 0 0); }
+.saw-compare-divider { position: absolute; inset-block: 0; left: var(--split); width: 2px; background: var(--accent); }
+.saw-compare-handle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 38px; height: 38px; border-radius: 4px; background: var(--accent); color: white; font-weight: 700; }
+.saw-compare-label { position: absolute; bottom: 10px; max-width: 45%; padding: 4px 8px; border-radius: 4px; background: #292929; color: white; font-size: clamp(11px, 1.2vw, 14px); }
+.saw-compare-label--left { left: 10px; }
+.saw-compare-label--right { right: 10px; text-align: right; }
+.saw-compare-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; appearance: none; cursor: ew-resize; touch-action: pan-y; }
+.saw-compare-range::-webkit-slider-thumb { appearance: none; width: 1px; height: 38px; }
+.saw-compare-range::-moz-range-thumb { width: 1px; height: 38px; }
+.saw-compare-stage:has(:focus-visible) { outline: 2px solid #333; outline-offset: 3px; }
+.saw-proof-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px 24px; margin-top: 20px; }
+.saw-proof-facts p { color: #55595f; line-height: 1.55; margin-top: 4px; }
+
+.hero-blade .blade-cutout { overflow: visible; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-blade .blade-cutout image {
+    /* Keep the bore fixed using coordinates in the original photo. */
+    transform-box: fill-box;
+    transform-origin: 841px 547px;
+    animation: hero-blade-rotation 24s linear infinite;
+  }
+
+  @keyframes hero-blade-rotation {
+    to { transform: rotate(360deg); }
+  }
+}

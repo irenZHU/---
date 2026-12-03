@@ -206,3 +206,63 @@ if (anatomy) {
   openCallout.querySelector('summary').focus({ preventScroll: true });
  });
 }
+
+{
+
+const compareStage = document.getElementById('sawCompareStage');
+const compareRange = document.getElementById('compareRange');
+if (compareStage && compareRange) {
+ const beforeImg = document.getElementById('compareBeforeImg');
+ const afterImg = document.getElementById('compareAfterImg');
+ const beforeLabel = document.getElementById('compareBeforeLabel');
+ const afterLabel = document.getElementById('compareAfterLabel');
+ const modeBtns = [...document.querySelectorAll('[data-proof-mode]')];
+
+ const PROOF_MODES = {
+  edge: {
+   beforeSrc: 'assets/saws/cut-chipped.png',
+   beforeAlt: 'Сколы ламината при распиле без подрезной пилы',
+   afterSrc: 'assets/saws/cut-clean.png',
+   afterAlt: 'Чистая нижняя кромка ЛДСП 16 мм после пары пил КРОМ',
+   beforeText: 'Без подрезки · сколы ламината',
+   afterText: 'Пара КРОМ · чистый рез'
+  },
+  teeth: {
+   beforeSrc: 'assets/saws/teeth-diamond-macro.jpg',
+   beforeAlt: 'Макросъемка алмазных зубьев DIAMOND PCD',
+   afterSrc: 'assets/saws/teeth-antiscol-macro.jpg',
+   afterAlt: 'Макросъемка зубьев-фрез ANTISCOL и S-пазов',
+   beforeText: 'DIAMOND Z 96 · алмаз PCD',
+   afterText: 'ANTISCOL Z 72 · зуб-фреза'
+  }
+ };
+
+ const setSplit = pct => {
+  const val = Math.max(0, Math.min(100, Number(pct)));
+  compareStage.style.setProperty('--split', val + '%');
+  compareRange.value = String(Math.round(val));
+ };
+
+ compareRange.addEventListener('input', () => setSplit(compareRange.value));
+
+ modeBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+   const m = PROOF_MODES[btn.dataset.proofMode];
+   if (!m) return;
+   modeBtns.forEach(b => {
+    const active = b === btn;
+    b.classList.toggle('is-active', active);
+    b.setAttribute('aria-pressed', String(active));
+   });
+   beforeImg.src = m.beforeSrc;
+   beforeImg.alt = m.beforeAlt;
+   afterImg.src = m.afterSrc;
+   afterImg.alt = m.afterAlt;
+   beforeLabel.textContent = m.beforeText;
+   afterLabel.textContent = m.afterText;
+   setSplit(50);
+  });
+ });
+}
+
+}
