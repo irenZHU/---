@@ -1213,6 +1213,11 @@ html { scroll-padding-top: calc(var(--header-height, 70px) + var(--section-tabs-
  .product-page .product-section-nav { padding-block:0; }
 }
 
+@media (1200px <= width < 1280px) {
+ .product-page .product-price-line { column-gap: 4px; }
+ .product-page .product-cost { column-gap: 4px; }
+}
+
 @media (min-width: 768px) {
  @container (min-width: 500px) {
   .product-page .product-price-line {
@@ -1222,7 +1227,7 @@ html { scroll-padding-top: calc(var(--header-height, 70px) + var(--section-tabs-
   }
   .product-page .product-cost { display: contents; }
   .product-page .product-cost > strong { justify-self: start; }
-  .product-page .product-cost > del { align-self: center; }
+  .product-page .product-cost > del { justify-self: center; }
  }
 }
 
