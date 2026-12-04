@@ -105,7 +105,8 @@ document.addEventListener('click',e=>{
 $('#compare-product')?.addEventListener('change',e=>{compared=e.target.checked;save();toast(compared?'Станок добавлен в сравнение':'Станок убран из сравнения');});
 $('.menu-toggle').addEventListener('click',e=>{if(matchMedia('(max-width:767px)').matches)return;const state=e.currentTarget.getAttribute('aria-expanded')!=='true';e.currentTarget.setAttribute('aria-expanded',state);$('#navigation').classList.toggle('is-open',state);});
 $$('#navigation a').forEach(a=>a.addEventListener('click',()=>{$('#navigation').classList.remove('is-open');$('.menu-toggle').setAttribute('aria-expanded','false');}));
-const gallery=$('.main-product-image');const gallerySources=$$('[data-gallery] img').map(img=>img.getAttribute('src'));
+const gallery=$('.main-product-image');
+const gallerySources=$$('[data-gallery]').map(button => button.dataset.fullSrc || $('img', button).getAttribute('src'));
 $$('[data-gallery]').forEach(b=>b.addEventListener('click',()=>{const i=Number(b.dataset.gallery);$$('[data-gallery]').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-pressed',String(x===b));});gallery.src=gallerySources[i];gallery.alt=$('img',b).alt;}));
 $$('[data-gallery-step]').forEach(button => button.addEventListener('click', () => {
  const current = Number($('.thumbnail.active').dataset.gallery);
@@ -144,22 +145,40 @@ mainZoomButton.addEventListener('click',()=>{
  openZoom(gallerySources.map((src,i)=>({src,alt:$(`[data-gallery="${i}"] img`).alt})),Number($('.thumbnail.active').dataset.gallery));
 });
 function activateTab(buttons,index){buttons.forEach((b,i)=>{b.setAttribute('aria-selected',String(i===index));b.tabIndex=i===index?0:-1;});}
-// Keep the lower text area and controls aligned across preparation cards.
-$$('.preparation-steps > li').forEach(card=>{
- const button=$('.preparation-toggle',card);if(!button)return;
- let pinned=false,hovered=false;
- const render=()=>{
-  const expanded=pinned||hovered;
-  button.setAttribute('aria-expanded',String(expanded));
-  card.classList.toggle('is-expanded',pinned);
-  $('.preparation-summary',card).hidden=expanded;
-  $('.preparation-detail',card).hidden=!expanded;
-  button.setAttribute('aria-label',`${expanded?'Свернуть требования':'Посмотреть требования'}: ${$('h3',card).textContent}`);
- };
- card.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse'&&matchMedia('(hover:hover)').matches){hovered=true;render();}});
- card.addEventListener('pointerleave',()=>{hovered=false;render();});
- card.addEventListener('click',event=>{if(!event.target.closest('button,a')&&!getSelection()?.toString())button.click();});
- button.addEventListener('click',()=>{pinned=!pinned;render();});
+$$('.preparation-steps > li').forEach(card => {
+ const button = $('.preparation-toggle', card);
+ const title = $('h3', card).textContent;
+ const summary = $('.preparation-summary', card);
+ const detail = $('.preparation-detail', card);
+ let pinned = false;
+ let hovered = false;
+
+ function render() {
+  const expanded = pinned || hovered;
+  button.setAttribute('aria-expanded', String(expanded));
+  button.setAttribute('aria-label', `${pinned ? 'Свернуть требования' : 'Посмотреть требования'}: ${title}`);
+  card.classList.toggle('is-showing-details', expanded);
+  summary.hidden = expanded;
+  detail.hidden = !expanded;
+ }
+
+ card.addEventListener('pointerenter', event => {
+  if (event.pointerType !== 'mouse' || !matchMedia('(hover:hover)').matches) return;
+  hovered = true;
+  render();
+ });
+ card.addEventListener('pointerleave', () => {
+  hovered = false;
+  render();
+ });
+ card.addEventListener('click', event => {
+  if (!event.target.closest('button, a') && !getSelection()?.toString()) button.click();
+ });
+ button.addEventListener('click', () => {
+  pinned = !pinned;
+  if (!pinned) hovered = false;
+  render();
+ });
 });
 const preparationSection = $('#preparation');
 if (preparationSection) {
@@ -397,7 +416,11 @@ if (constructionDataElement) {
     activateTab(tabs, groupIndex);
     panel.setAttribute('aria-labelledby', tabs[groupIndex].id);
     $('.construction-node-label').textContent = group.label;
-    $('.construction-description h3').textContent = group.title;
+    $('.construction-description h3 > span').textContent = group.title;
+    const nodeIcon = $('.construction-node-icon');
+    nodeIcon.hidden = !group.icon;
+    if (group.icon) nodeIcon.src = group.icon;
+    else nodeIcon.removeAttribute('src');
     $('.construction-photo-description').textContent = group.text;
     $('.construction-position').setAttribute('aria-label', `Узел ${groupIndex + 1} из ${groups.length}`);
     $('.construction-position strong').textContent = groupIndex + 1;
