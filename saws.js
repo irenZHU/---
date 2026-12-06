@@ -6,15 +6,18 @@
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
  const form=$('#saws-filters'), grid=$('#saws-grid'), cards=$$('[data-card]',grid), search=$('#saw-search');
+ const isDrills = document.body.classList.contains('drills-page');
+ const compareKey = isDrills ? 'krom-drills-compare' : 'krom-saws-compare';
+ const compareTitle = isDrills ? 'Сравнение свёрл' : 'Сравнение пил';
  const dialog=$('#saw-dialog'), content=$('#saw-dialog-content');
  let cart=[], compare=new Set(), currentProduct=null, photoIndex=0, toastTimer;
- try { const value=JSON.parse(localStorage.getItem('krom-cart')||'[]');cart=Array.isArray(value)?value.filter(x=>x&&typeof x.name==='string'&&Number.isFinite(x.price)&&x.quantity>0):[];compare=new Set(JSON.parse(localStorage.getItem('krom-saws-compare')||'[]').filter(id=>byId.has(id))); } catch {}
+ try { const value=JSON.parse(localStorage.getItem('krom-cart')||'[]');cart=Array.isArray(value)?value.filter(x=>x&&typeof x.name==='string'&&Number.isFinite(x.price)&&x.quantity>0):[];compare=new Set(JSON.parse(localStorage.getItem(compareKey)||'[]').filter(id=>byId.has(id))); } catch {}
  const toast=message=>{clearTimeout(toastTimer);$('.toast').textContent=message;$('.toast').hidden=false;toastTimer=setTimeout(()=>$('.toast').hidden=true,3200);};
  function saveCart(){try{localStorage.setItem('krom-cart',JSON.stringify(cart));}catch{}const count=cart.reduce((sum,p)=>sum+p.quantity,0);$('.cart-count').hidden=count===0;$('.cart-count').textContent=count;}
- function saveCompare(){try{localStorage.setItem('krom-saws-compare',JSON.stringify([...compare]));}catch{}$$('[data-compare]').forEach(x=>x.checked=compare.has(x.dataset.compare));$('#compare-count').textContent=compare.size;$('.saws-compare-bar').hidden=!compare.size;}
+ function saveCompare(){try{localStorage.setItem(compareKey,JSON.stringify([...compare]));}catch{}$$('[data-compare]').forEach(x=>x.checked=compare.has(x.dataset.compare));$('#compare-count').textContent=compare.size;$('.saws-compare-bar').hidden=!compare.size;}
  const quick = $('.saw-quick-filters');
  const catalogProducts = cards.map(card => byId.get(card.dataset.card));
- const details = Object.fromEntries(Object.entries({construction: 'Тип', diameter: 'Диаметр'}).map(([key, characteristic]) => [
+ const details = form && Object.fromEntries(Object.entries({construction: 'Тип', diameter: 'Диаметр'}).map(([key, characteristic]) => [
   key, {
    inputs: $$(`[name=${key}]`, form),
    trigger: $(`[data-filter-toggle="${key}"]`, form),
@@ -27,37 +30,43 @@
    }))
   }
  ]));
- const quickKeys = ['machine', 'kind', 'material'];
  const quickOptions = $$('[data-quick-option]', quick);
+ const quickKeys = [...new Set(quickOptions.map(button => button.dataset.quickOption))];
  const resetQuick = $('[data-reset-quick]', quick);
+ function selectQuickOption(key, value) {
+  const group = quickOptions.filter(button => button.dataset.quickOption === key);
+  const selected = group.find(button => button.value === value) || group[0];
+  group.forEach(button => button.setAttribute('aria-pressed', String(button === selected)));
+ }
  const initialParams = new URLSearchParams(location.search);
- quickOptions.forEach(button => {
-  button.setAttribute('aria-pressed', String(initialParams.get(button.dataset.quickOption) === button.value));
- });
+ quickKeys.forEach(key => selectQuickOption(key, initialParams.get(key)));
  function clearQuick() {
-  quickOptions.forEach(button => button.setAttribute('aria-pressed', 'false'));
+  quickKeys.forEach(key => selectQuickOption(key, ''));
  }
  quick.addEventListener('click', event => {
   const option = event.target.closest('[data-quick-option]');
   if (option) {
    const pressed = option.getAttribute('aria-pressed') === 'true';
-   quickOptions.filter(button => button.dataset.quickOption === option.dataset.quickOption)
-    .forEach(button => button.setAttribute('aria-pressed', String(button === option && !pressed)));
+   selectQuickOption(option.dataset.quickOption, pressed ? '' : option.value);
    updateFilters();
   } else if (event.target.closest('[data-reset-quick]')) {
-   const previous = quickOptions.find(button => button.getAttribute('aria-pressed') === 'true');
+   const previous = quickOptions.find(button => button.value && button.getAttribute('aria-pressed') === 'true');
    clearQuick();
    updateFilters();
    previous?.focus();
   }
  });
  function updateFilters(){
-  const active = quickOptions.filter(button => button.getAttribute('aria-pressed') === 'true');
+  const active = quickOptions.filter(button => button.value && button.getAttribute('aria-pressed') === 'true');
   const values = Object.fromEntries(active.map(button => [button.dataset.quickOption, button.value]));
   resetQuick.hidden = active.length === 0;
   const params = new URLSearchParams(location.search);
   quickKeys.forEach(key => values[key] ? params.set(key, values[key]) : params.delete(key));
   if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
+  if (!form) {
+   renderResults(product => Object.entries(values).every(([key, value]) => String(product[key]) === value));
+   return;
+  }
   const matchesQuick = ({picker}) => {
    const {machine, kind, material} = values;
    const productMaterial = picker.material === 'Алмаз PCD' ? 'pcd' : picker.material ? 'tct' : '';
@@ -94,10 +103,7 @@
    });
   }
   const match=p=>matchesQuick(p)&&Number(p.price)>=min&&Number(p.price)<=max&&(!query||normalize(p.title+' '+p.description+' '+p.characteristics.map(x=>x.value).join(' ')).includes(query))&&matchesDetails(p);
-  const order=cards;
-  let count=0;order.forEach(card=>{card.hidden=!match(byId.get(card.dataset.card));if(!card.hidden)count++;});
-  $$('.saw-series-group',grid).forEach(group => { group.hidden = !$('[data-card]:not([hidden])',group); });
-  $('.saws-empty').hidden=!!count;
+  renderResults(match);
   const chips = Object.entries(selected).flatMap(([key, values]) => values.map(value => ({
    key, value, label: key === 'construction' ? `Конструкция: ${value.split(', ', 2)[1]}` : value
   })));
@@ -111,8 +117,16 @@
   $('#active-filters').innerHTML = chipButtons + resetButton;
   $$('[data-filter-toggle]').forEach(button=>{const key=button.dataset.filterToggle;const n=key==='price'?Number(!!(form.elements.min.value||form.elements.max.value)):selected[key].length;button.classList.toggle('is-selected',n>0);$('[data-filter-count]',button).textContent=n?' · '+n:'';});
  }
+ function renderResults(match) {
+  cards.forEach(card => { card.hidden = !match(byId.get(card.dataset.card)); });
+  $$('.saw-series-group', grid).forEach(group => {
+   group.hidden = !$('[data-card]:not([hidden])', group);
+  });
+  $('.saws-empty').hidden = cards.some(card => !card.hidden);
+ }
  // A single form is moved into the mobile drawer, preserving desktop filtering.
  const filterDrawer=$('#saws-filter-drawer'), filterButton=$('.saws-filter-button');
+ if (form) {
  const formHome=document.createComment('desktop filters');form.before(formHome);
  const mobileFilters=matchMedia('(max-width:767px)');
  let filterSnapshot=[], drawerClosing=false;
@@ -145,22 +159,23 @@
  form.addEventListener('change',()=>{if(!filterDrawer.open)updateFilters();});
  form.addEventListener('submit',e=>{e.preventDefault();if(filterDrawer.open)closeFilterDrawer(true);else{updateFilters();closeFilters();}});
  form.addEventListener('reset',()=>setTimeout(()=>{if(!filterDrawer.open)updateFilters();},0));search.addEventListener('input',updateFilters);
+ }
  function openDialog(markup,title){content.innerHTML=markup;dialog.setAttribute('aria-label',title);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;}
  function closeProductHash(){if(location.hash.startsWith('#product-'))history.replaceState(null,'',location.pathname+location.search);}
  dialog.addEventListener('close',()=>{closeProductHash();currentProduct=null;});
  $('.saw-dialog-close',dialog).addEventListener('click',()=>dialog.close());
  [dialog].forEach(el=>el.addEventListener('click',event=>{if(event.target!==el)return;const r=el.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)el.close();}));
- function quantity(p){return `<div class="saw-quantity" role="group" aria-label="Количество"><button type="button" data-qty="-1" aria-label="Уменьшить количество">−</button><input type="number" min="1" max="${esc(p.quantity||'999')}" value="1" inputmode="numeric" aria-label="Количество"><button type="button" data-qty="1" aria-label="Увеличить количество">+</button></div>`;}
+ function quantity(p){return `<div class="saw-quantity" role="group" aria-label="Количество"><button type="button" data-qty="-1" aria-label="Уменьшить количество">−</button><input type="number" min="1" max="${esc(p.quantity ?? 9999)}" value="1" inputmode="numeric" aria-label="Количество"><button type="button" data-qty="1" aria-label="Увеличить количество">+</button></div>`;}
  // Only the client's text formatting is retained; scripts and attributes are never inserted.
  function safeDescription(raw){const doc=new DOMParser().parseFromString(raw,'text/html');const allowed=new Set(['P','BR','UL','OL','LI','STRONG','B','EM','I']);function clean(node){if(node.nodeType===Node.TEXT_NODE)return esc(node.textContent);if(node.nodeType!==Node.ELEMENT_NODE)return '';if(['SCRIPT','STYLE','IFRAME','OBJECT'].includes(node.tagName))return '';const inner=[...node.childNodes].map(clean).join('');return allowed.has(node.tagName)?`<${node.tagName.toLowerCase()}>${inner}${node.tagName==='BR'?'':`</${node.tagName.toLowerCase()}>`}`:inner;}return [...doc.body.childNodes].map(clean).join('');}
  function showProduct(id){const p=byId.get(id);if(!p)return;currentProduct=p;photoIndex=0;history.replaceState(null,'','#product-'+id);
   const thumbs=p.images.map((src,i)=>`<button type="button" data-photo="${i}" aria-label="Фото ${i+1}" aria-pressed="${i===0}"><img src="${src}" alt="" loading="lazy"></button>`).join('');
-  openDialog(`<div class="saw-detail-grid"><div class="saw-detail-gallery"><img class="saw-detail-photo" src="${p.images[0]}" alt="${esc(p.title)} — фото 1"><div class="saw-detail-preview"><button class="gallery-step gallery-step-prev" data-photo-step="-1" aria-label="Предыдущее фото">${arrow}</button><div class="saw-detail-thumbs">${thumbs}</div><button class="gallery-step" data-photo-step="1" aria-label="Следующее фото">${arrow}</button></div></div><div class="saw-detail-summary"><span class="saw-stock">${Number(p.quantity)>0?'В наличии':'Под заказ'}</span><h2>${esc(p.title)}</h2><p>${esc(p.description)}</p><div class="saw-price">${money(p.price)}${p.oldPrice?'<del>'+money(p.oldPrice)+'</del>':''}</div><div class="saw-buy-row">${quantity(p)}<button class="button" data-buy="${id}">В корзину</button></div><a class="saw-link" href="https://krom-stanki.ru/delivery" target="_blank" rel="noopener">Оплата и доставка ${arrow}</a></div></div><div class="saw-detail-body"><div><h3>Описание</h3><div class="saw-description">${safeDescription(p.detailsHtml)}</div></div><div><h3>Характеристики</h3><dl class="saw-specs">${p.characteristics.map(x=>`<div><dt>${esc(x.title)}</dt><dd>${esc(x.value)}</dd></div>`).join('')||'<p>Подробности уточните у менеджера.</p>'}</dl></div></div>`,p.title);
+  openDialog(`<div class="saw-detail-grid"><div class="saw-detail-gallery"><img class="saw-detail-photo" src="${p.images[0]}" alt="${esc(p.imageAlt || p.title+' — фото 1')}">${p.images.length > 1 ? `<div class="saw-detail-preview"><button class="gallery-step gallery-step-prev" data-photo-step="-1" aria-label="Предыдущее фото">${arrow}</button><div class="saw-detail-thumbs">${thumbs}</div><button class="gallery-step" data-photo-step="1" aria-label="Следующее фото">${arrow}</button></div>` : ''}</div><div class="saw-detail-summary">${p.quantity === null || Number(p.quantity) > 0 ? '' : '<span class="tag tag_order">Под заказ</span>'}<h2>${esc(p.title)}</h2><p>${esc(p.description)}</p><div class="saw-price">${money(p.price)}${p.oldPrice?'<del>'+money(p.oldPrice)+'</del>':''}</div><div class="saw-buy-row">${quantity(p)}<button class="button" data-buy="${id}">В корзину</button></div><a class="support-link" href="https://krom-stanki.ru/delivery" target="_blank" rel="noopener"><span class="support-link-label"><span>Оплата и доставка</span></span>${arrow}</a></div></div><div class="saw-detail-body"><div><h3>Описание</h3><div class="saw-description">${safeDescription(p.detailsHtml)}</div>${isDrills ? `<a class="support-link" href="${esc(p.url)}"><span class="support-link-label"><span>Карточка на сайте КРОМ</span></span>${arrow}</a>` : ''}</div><div><h3>Характеристики</h3><dl class="saw-specs">${p.characteristics.map(x=>`<div><dt>${esc(x.title)}</dt><dd>${esc(x.value)}</dd></div>`).join('')||'<p>Подробности уточните у менеджера.</p>'}</dl></div></div>`,p.title);
  }
  function selectPhoto(i){if(!currentProduct)return;photoIndex=(i+currentProduct.images.length)%currentProduct.images.length;$('.saw-detail-photo').src=currentProduct.images[photoIndex];$('.saw-detail-photo').alt=currentProduct.title+' — фото '+(photoIndex+1);$$('[data-photo]').forEach(x=>x.setAttribute('aria-pressed',String(Number(x.dataset.photo)===photoIndex)));const thumb=$(`[data-photo="${photoIndex}"]`);thumb.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'});}
- function showCart(){openDialog(`<div class="saw-simple-dialog"><h2>Корзина</h2>${cart.length?`<ul class="saw-cart-list">${cart.map((p,i)=>`<li><div><strong>${esc(p.name)}</strong><p>${p.quantity} × ${money(p.price)}</p></div><button data-remove="${i}">Удалить</button></li>`).join('')}</ul><p class="saw-cart-total">Итого: ${money(cart.reduce((sum,p)=>sum+p.price*p.quantity,0))}</p><p>Для оформления заказа отправьте список менеджеру. Корзина сохранена в этом браузере.</p><a class="button" href="mailto:sales@krom-stanki.ru?subject=${encodeURIComponent('Заказ пил KROM')}&body=${encodeURIComponent(cart.map(p=>`${p.name}: ${p.quantity} шт., ${money(p.price)} за шт.`).join('\n'))}">Отправить список менеджеру</a>`:'<p>В корзине пока нет товаров. Выберите пилу и нажмите «В корзину».</p>'}</div>`,'Корзина');}
- function showComparison(){const list=[...compare].map(id=>byId.get(id));const keys=[...new Set(list.flatMap(p=>p.characteristics.map(x=>x.title)))];openDialog(`<div class="saw-simple-dialog"><h2>Сравнение пил</h2><div class="saw-comparison"><table><thead><tr><th>Параметр</th>${list.map(p=>`<th>${esc(p.title)}</th>`).join('')}</tr></thead><tbody><tr><th>Цена</th>${list.map(p=>`<td>${money(p.price)}</td>`).join('')}</tr>${keys.map(key=>`<tr><th>${esc(key)}</th>${list.map(p=>`<td>${p.characteristics.filter(x=>x.title===key).map(x=>esc(x.value)).join(' / ')||'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`,'Сравнение пил');}
- function contact(){openDialog('<div class="saw-simple-dialog"><h2>Связаться с КРОМ</h2><p>Поможем подобрать пилы для вашего оборудования и уточнить наличие, оплату и доставку.</p><p><a class="saw-link" href="tel:88005005920">8 (800) 500-59-20</a><br><a class="saw-link" href="mailto:sales@krom-stanki.ru">sales@krom-stanki.ru</a></p></div>','Связаться с КРОМ');}
+ function showCart(){openDialog(`<div class="saw-simple-dialog"><h2>Корзина</h2>${cart.length?`<ul class="saw-cart-list">${cart.map((p,i)=>`<li><div><strong>${esc(p.name)}</strong><p>${p.quantity} × ${money(p.price)}</p></div><button data-remove="${i}">Удалить</button></li>`).join('')}</ul><p class="saw-cart-total">Итого: ${money(cart.reduce((sum,p)=>sum+p.price*p.quantity,0))}</p><p>Для оформления заказа отправьте список менеджеру. Корзина сохранена в этом браузере.</p><a class="button" href="mailto:sales@krom-stanki.ru?subject=${encodeURIComponent(isDrills ? 'Заказ свёрл KROM' : 'Заказ пил KROM')}&body=${encodeURIComponent(cart.map(p=>`${p.name}: ${p.quantity} шт., ${money(p.price)} за шт.`).join('\n'))}">Отправить список менеджеру</a>`:'<p>В корзине пока нет товаров. Выберите товар и нажмите «В корзину».</p>'}</div>`,'Корзина');}
+ function showComparison(){const list=[...compare].map(id=>byId.get(id));const keys=[...new Set(list.flatMap(p=>p.characteristics.map(x=>x.title)))];openDialog(`<div class="saw-simple-dialog"><h2>${compareTitle}</h2><div class="saw-comparison"><table><thead><tr><th>Параметр</th>${list.map(p=>`<th>${esc(p.title)}</th>`).join('')}</tr></thead><tbody><tr><th>Цена</th>${list.map(p=>`<td>${money(p.price)}</td>`).join('')}</tr>${keys.map(key=>`<tr><th>${esc(key)}</th>${list.map(p=>`<td>${p.characteristics.filter(x=>x.title===key).map(x=>esc(x.value)).join(' / ')||'—'}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`,compareTitle);}
+ function contact(){openDialog('<div class="saw-simple-dialog"><h2>Связаться с КРОМ</h2><p>'+(isDrills ? 'Поможем подобрать сверло для вашего станка.' : 'Поможем подобрать пилы для вашего оборудования и уточнить наличие, оплату и доставку.')+'</p><p><a class="saw-link" href="tel:88005005920">8 (800) 500-59-20</a><br><a class="saw-link" href="mailto:sales@krom-stanki.ru">sales@krom-stanki.ru</a></p></div>','Связаться с КРОМ');}
  function closeFilters(except=null){$$('[data-filter-toggle]').forEach(button=>{if(button===except)return;button.setAttribute('aria-expanded','false');document.getElementById(button.getAttribute('aria-controls')).hidden=true;});}
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){const open=$('[data-filter-toggle][aria-expanded=true]');if(open){closeFilters();open.focus();}}});
  document.addEventListener('click',e=>{
@@ -168,23 +183,57 @@
   if (!e.target.closest('.saw-filter, .saws-filter-button')) closeFilters();
   const reset=e.target.closest('[data-reset-filter]');if(reset){const key=reset.dataset.resetFilter;if(key==='price'){form.elements.min.value='';form.elements.max.value='';}else $$('input[type=checkbox]',form).filter(x=>x.name===key).forEach(x=>x.checked=false);if(!filterDrawer.open)updateFilters();return;}
 
+  const series = e.target.closest('.saw-series-more');
+  if (series) {
+   const drawer = document.getElementById(series.getAttribute('aria-controls'));
+   drawer.showModal();
+   return;
+  }
+  if (e.target.matches('.saw-series-drawer')) {
+   const bounds = e.target.getBoundingClientRect();
+   if (e.clientX < bounds.left || e.clientX > bounds.right || e.clientY < bounds.top || e.clientY > bounds.bottom) e.target.close();
+   return;
+  }
   const detail=e.target.closest('[data-detail]');if(detail){e.preventDefault();showProduct(detail.dataset.detail);return;}
   const q=e.target.closest('[data-qty]');if(q){const input=$('input',q.closest('.saw-quantity'));input.value=Math.min(Number(input.max)||999,Math.max(1,(Number(input.value)||1)+Number(q.dataset.qty)));return;}
-  const buy=e.target.closest('[data-buy]');if(buy){const p=byId.get(buy.dataset.buy),row=buy.closest('.saw-buy-row'),input=row?$('input',row):null;let quantity=Math.max(1,Math.floor(Number(input?.value)||1));const existing=cart.find(x=>x.name===p.title),max=Number(p.quantity);if(max<=0){contact();return;}quantity=Math.min(quantity,max-(existing?.quantity||0));if(quantity<=0){toast('В корзине уже всё доступное количество этого товара');return;}if(existing)existing.quantity+=quantity;else cart.push({name:p.title,price:Number(p.price),quantity});saveCart();toast('Добавлено в корзину: '+quantity+' шт.');return;}
+  const buy=e.target.closest('[data-buy]');
+  if (buy) {
+   const input = buy.closest('.saw-buy-row')?.querySelector('input');
+   addToCart(buy.dataset.buy, Math.max(1, Math.floor(Number(input?.value) || 1)));
+   return;
+  }
   const remove=e.target.closest('[data-remove]');if(remove){cart.splice(Number(remove.dataset.remove),1);saveCart();showCart();return;}
   const chip=e.target.closest('[data-clear-filter]');if(chip){if(['min','max'].includes(chip.dataset.clearFilter))form.elements[chip.dataset.clearFilter].value='';else $$('input',form).filter(x=>x.name===chip.dataset.clearFilter&&x.value===chip.dataset.value).forEach(x=>x.checked=false);updateFilters();return;}
   if (e.target.closest('[data-reset-all]')) {
-   form.reset();
+   form?.reset();
    clearQuick();
-   search.value = '';
+   if (search) search.value = '';
    updateFilters();
-   search.focus();
+   (search || quickOptions[0]).focus();
   }
   if(e.target.closest('[data-show-compare]'))showComparison();
   if(e.target.closest('[data-clear-compare]')){compare.clear();saveCompare();}
   const photo=e.target.closest('[data-photo]');if(photo)selectPhoto(Number(photo.dataset.photo));
   const step=e.target.closest('[data-photo-step]');if(step)selectPhoto(photoIndex+Number(step.dataset.photoStep));
-  const action=e.target.closest('[data-dialog]');if(action){switch(action.dataset.dialog){case'cart':showCart();break;case'search':$('#catalog').scrollIntoView();search.focus({preventScroll:true});break;case'account':openDialog('<div class="saw-simple-dialog"><h2>Личный кабинет</h2><p>Личный кабинет доступен на сайте КРОМ.</p><a class="button" href="https://krom-stanki.ru/">Перейти на сайт КРОМ</a></div>','Личный кабинет');break;case'bonus':openDialog('<div class="saw-simple-dialog"><h2>Бонусы КРОМ</h2><p>Условия начисления и использования бонусов уточните у менеджера.</p><a class="button" href="tel:88005005920">8 (800) 500-59-20</a></div>','Бонусы КРОМ');break;default:contact();}}
+  const action=e.target.closest('[data-dialog]');if(action){switch(action.dataset.dialog){case'cart':showCart();break;case'search':$('#catalog').scrollIntoView();(search || quickOptions[0]).focus({preventScroll:true});break;case'account':openDialog('<div class="saw-simple-dialog"><h2>Личный кабинет</h2><p>Личный кабинет доступен на сайте КРОМ.</p><a class="button" href="https://krom-stanki.ru/">Перейти на сайт КРОМ</a></div>','Личный кабинет');break;case'bonus':openDialog('<div class="saw-simple-dialog"><h2>Бонусы КРОМ</h2><p>Условия начисления и использования бонусов уточните у менеджера.</p><a class="button" href="tel:88005005920">8 (800) 500-59-20</a></div>','Бонусы КРОМ');break;default:contact();}}
+ });
+ function addToCart(id, requestedQuantity) {
+  const product = byId.get(id);
+  const existing = cart.find(item => item.name === product.title);
+  const max = product.quantity === null ? 9999 : Number(product.quantity);
+  if (max <= 0) { contact(); return; }
+  const quantity = Math.min(requestedQuantity, max - (existing?.quantity || 0));
+  if (quantity <= 0) { toast('В корзине уже всё доступное количество этого товара'); return; }
+  if (existing) existing.quantity += quantity;
+  else cart.push({name: product.title, price: Number(product.price), quantity});
+  saveCart();
+  toast('Добавлено в корзину: ' + quantity + ' шт.');
+ }
+ grid.addEventListener('submit', event => {
+  const order = event.target.closest('[data-drill-order]');
+  if (!order) return;
+  event.preventDefault();
+  addToCart(order.dataset.drillOrder, order.elements.quantity.valueAsNumber);
  });
  document.addEventListener('change',e=>{if(e.target.matches('[data-compare]')){const id=e.target.dataset.compare;if(e.target.checked)compare.add(id);else compare.delete(id);saveCompare();}if(e.target.matches('.saw-quantity input'))e.target.value=Math.max(1,Math.min(Number(e.target.max)||999,Math.floor(Number(e.target.value)||1)));});
  $('.menu-toggle').addEventListener('click',e=>{if(matchMedia('(max-width:767px)').matches)return;const expanded=e.currentTarget.getAttribute('aria-expanded')!=='true';e.currentTarget.setAttribute('aria-expanded',expanded);$('#navigation').classList.toggle('is-open',expanded);});
