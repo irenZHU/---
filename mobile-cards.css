@@ -28,7 +28,7 @@
  :is(.product-page,.saws-page) .consultation-main-footer { padding:16px; }
  :is(.product-page,.saws-page) .consultation-request li p,:is(.product-page,.saws-page) .consultation-note { font-size:14px; }
  :is(.product-page,.saws-page) .faq-assistance-intro { margin-top:8px; }
- :is(.product-page,.saws-page) :is([role="tablist"],.product-section-nav),
+ :is(.product-page,.saws-page) [role="tablist"],
  .product-page .construction-tab-nav .construction-tabs { padding-right:max(var(--gutter),calc(100vw - var(--gutter) - var(--last-tab-width,100vw))); }
 }
 @media (max-width:767px) {
@@ -86,5 +86,4 @@
 }
 @media(max-width:767px) {
  .product-page .construction-photo-nav { display:flex; justify-content:center; }
- .product-page .construction-copy .construction-description { margin-top:12px; }
 }

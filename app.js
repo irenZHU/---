@@ -21,7 +21,7 @@ function toast(message){const el=$('.toast');el.textContent=message;el.hidden=fa
 function open(html,zoom=false){content.innerHTML=html;dialog.classList.toggle('zoom-dialog',zoom);if(!dialog.open)dialog.showModal();}
 function openZoom(images, start=0) {
  const arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
- open(`<div class="zoom-stage" tabindex="0" role="region" aria-label="Фотографии оборудования"><img alt="" draggable="false"></div><div class="zoom-navigation"><button class="gallery-step gallery-step-prev" type="button" data-zoom-step="-1" aria-label="Предыдущее фото">${arrow}</button><span class="zoom-counter" aria-live="polite"></span><button class="gallery-step" type="button" data-zoom-step="1" aria-label="Следующее фото">${arrow}</button></div><div class="hero-scale-controls construction-scale-controls" aria-label="Масштаб изображения"><button type="button" data-hero-scale="out" aria-label="Уменьшить">−</button><button type="button" data-hero-scale="reset" aria-label="Сбросить масштаб">100%</button><button type="button" data-hero-scale="in" aria-label="Увеличить">+</button></div>`,true);
+ open(`<div class="zoom-stage" tabindex="0" role="region" aria-label="Фотографии оборудования"><img alt="" draggable="false"></div><div class="zoom-navigation"><button class="gallery-step gallery-step-prev" type="button" data-zoom-step="-1" aria-label="Предыдущее фото">${arrow}</button><span class="zoom-counter" aria-live="polite"></span><button class="gallery-step" type="button" data-zoom-step="1" aria-label="Следующее фото">${arrow}</button><div class="hero-scale-controls construction-scale-controls" aria-label="Масштаб изображения"><button type="button" data-hero-scale="out" aria-label="Уменьшить">−</button><button type="button" data-hero-scale="reset" aria-label="Сбросить масштаб">100%</button><button type="button" data-hero-scale="in" aria-label="Увеличить">+</button></div></div>`,true);
  const stage=$('.zoom-stage',content), image=$('img',stage);
  let current=start, scale=1, x=0, y=0, gesture=null, pinch=null;
  const pointers=new Map();
@@ -253,7 +253,9 @@ let activeProductSectionLink = null;
 let sectionNavigationFrame = 0;
 function updateProductSectionLink() {
   // Track the section underneath the sticky header and navigation, without changing the URL.
-  const readingLine = stickyHeader.getBoundingClientRect().height + 24;
+  const mobile = matchMedia('(max-width: 767px)').matches;
+  const navigationHeight = mobile ? sectionNavigation.getBoundingClientRect().height : 0;
+  const readingLine = stickyHeader.getBoundingClientRect().height + navigationHeight + 24;
   let current = productSections[0];
   for (const item of [...productSections].sort((a,b)=>a.section.getBoundingClientRect().top-b.section.getBoundingClientRect().top)) {
     if (item.section.getBoundingClientRect().top <= readingLine) current = item;
@@ -265,7 +267,7 @@ function updateProductSectionLink() {
     if (link === current.link) link.setAttribute('aria-current', 'location');
     else link.removeAttribute('aria-current');
   });
-  if (matchMedia('(max-width:767px)').matches) {
+  if (mobile) {
     if (!window.mobileTabNavigationPending) window.alignMobileTab(current.link, 'instant');
     return;
   }
@@ -290,7 +292,7 @@ function measureStickyNavigation() {
   scheduleSectionNavigationUpdate();
 }
 function updateSectionNavigationSurface() {
-  const docked=window.scrollY>8;
+  const docked = matchMedia('(min-width: 768px)').matches && window.scrollY > 8;
   sectionNavigation.classList.toggle('is-stuck',docked);
   document.body.classList.toggle('has-bottom-section-nav',docked);
 }
@@ -416,11 +418,7 @@ if (constructionDataElement) {
     activateTab(tabs, groupIndex);
     panel.setAttribute('aria-labelledby', tabs[groupIndex].id);
     $('.construction-node-label').textContent = group.label;
-    $('.construction-description h3 > span').textContent = group.title;
-    const nodeIcon = $('.construction-node-icon');
-    nodeIcon.hidden = !group.icon;
-    if (group.icon) nodeIcon.src = group.icon;
-    else nodeIcon.removeAttribute('src');
+    $('.construction-description h3').textContent = group.title;
     $('.construction-photo-description').textContent = group.text;
     $('.construction-position').setAttribute('aria-label', `Узел ${groupIndex + 1} из ${groups.length}`);
     $('.construction-position strong').textContent = groupIndex + 1;
@@ -515,7 +513,7 @@ if (constructionDataElement) {
   const fullDialog=document.createElement('dialog');
   fullDialog.className='construction-fullscreen';
   fullDialog.setAttribute('aria-label','Фотографии узлов AUTOMAT 2.0 MAX');
-  fullDialog.innerHTML=`<button type="button" class="construction-fullscreen-close" aria-label="Закрыть"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="construction-fullscreen-image"><img alt="" draggable="false"></div><div class="construction-fullscreen-controls"><div class="construction-scale-controls" aria-label="Масштаб изображения"><button type="button" data-scale="out" aria-label="Уменьшить">−</button><button type="button" data-scale="reset" aria-label="Сбросить масштаб">100%</button><button type="button" data-scale="in" aria-label="Увеличить">+</button></div><button type="button" class="gallery-step gallery-step-prev" data-full-step="-1" aria-label="Предыдущее фото">${$('[data-construction-step="-1"]').innerHTML}</button><span aria-live="polite"></span><button type="button" class="gallery-step" data-full-step="1" aria-label="Следующее фото">${$('[data-construction-step="1"]').innerHTML}</button></div><div class="construction-fullscreen-tabs" role="tablist" aria-label="Узлы станка">${groups.map((group,index)=>`<button type="button" role="tab" data-full-tab="${index}">${escapeHTML(group.label)}</button>`).join('')}</div>`;
+  fullDialog.innerHTML=`<button type="button" class="construction-fullscreen-close" aria-label="Закрыть"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button><div class="construction-fullscreen-image"><img alt="" draggable="false"></div><div class="construction-fullscreen-controls"><button type="button" class="gallery-step gallery-step-prev" data-full-step="-1" aria-label="Предыдущее фото">${$('[data-construction-step="-1"]').innerHTML}</button><span aria-live="polite"></span><button type="button" class="gallery-step" data-full-step="1" aria-label="Следующее фото">${$('[data-construction-step="1"]').innerHTML}</button><div class="construction-scale-controls" aria-label="Масштаб изображения"><button type="button" data-scale="out" aria-label="Уменьшить">−</button><button type="button" data-scale="reset" aria-label="Сбросить масштаб">100%</button><button type="button" data-scale="in" aria-label="Увеличить">+</button></div></div><div class="construction-fullscreen-tabs" role="tablist" aria-label="Узлы станка">${groups.map((group,index)=>`<button type="button" role="tab" data-full-tab="${index}">${escapeHTML(group.label)}</button>`).join('')}</div>`;
   document.body.append(fullDialog);
   const fullHeader=document.createElement('div');
   fullHeader.className='construction-fullscreen-header';
@@ -670,7 +668,7 @@ window.addEventListener('hashchange', () => { if (location.hash === '#specs') se
   list.classList.toggle('is-expanded',expanded);
   more.hidden=false;
   more.setAttribute('aria-expanded',String(expanded));
-  $('span',more).textContent=expanded?'Свернуть':'Показать ещё';
+  $('.support-link-label > span',more).textContent=expanded?'Свернуть':'Показать ещё';
   panel.style.minHeight='';
   if(expanded){more.hidden=visibleCount>=rows.length;return;}
   if(!desktop)visibleCount=Math.min(6,rows.length);
