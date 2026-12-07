@@ -595,17 +595,14 @@ if (constructionDataElement) {
 
 const videoPlatforms = JSON.parse($('#video-platform-data').textContent);
 const videoTabs = $$('[data-video-platform]');
+const videoTopics = $$('.equipment-video-topic');
 videoTabs.forEach((tab, index) => tab.addEventListener('click', () => {
   if (tab.getAttribute('aria-selected') === 'true') return;
   const platform = videoPlatforms[index];
   activateTab(videoTabs, index);
   const panel = $('#equipment-video-panel');
   panel.setAttribute('aria-labelledby', tab.id);
-  $('.equipment-video-eyebrow').textContent = platform.label || platform.name;
-  $('.equipment-video-copy h3').textContent = platform.title;
-  $('.equipment-video-description').textContent = platform.description;
-  const points=$('.equipment-video-points');
-  points.replaceChildren(...(platform.points||[]).map(text=>{const item=document.createElement('li');item.textContent=text;return item;}));
+  videoTopics.forEach((topic, topicIndex) => { topic.dataset.active = String(topicIndex === index); });
   const player = $('.equipment-video-player', panel);
   player.replaceChildren();
   if (platform.embedUrl) {

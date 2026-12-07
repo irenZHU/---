@@ -1493,6 +1493,9 @@ html:has(.product-page) { scroll-padding-top:calc(var(--header-height,70px) + 16
 .equipment-description-proposal { margin-top:20px; background:transparent; color:var(--ink); border-color:var(--line); font-size:14px; }
 .equipment-description-proposal:hover { background:var(--surface); }
 .equipment-video-copy { display:flex; flex-direction:column; }
+.equipment-video-descriptions { display: grid; }
+.equipment-video-topic { grid-area: 1 / 1; min-width: 0; }
+.equipment-video-topic[data-active="false"] { visibility: hidden; }
 .equipment-video-controls { display:flex; gap:10px; margin-top:auto; padding-top:32px; }
 
 .equipment-video-description { color:var(--ink); font-size:16px; line-height:1.6; font-weight:400; }
