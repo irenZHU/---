@@ -831,7 +831,19 @@ html { scroll-padding-top: calc(var(--header-height, 70px) + var(--section-tabs-
 /* Shared light-grey canvas beneath the product hero. */
 .product-page main,
 .product-page .product-content-container { background: var(--surface); }
-.product-page .product { background: #fff; }
+.product-page .product {
+  background: var(--surface);
+  padding: 16px var(--gutter);
+  gap: 16px;
+  border: 0;
+}
+.product-page .product > :is(.gallery, .product-summary) {
+  background: #fff;
+  border: 0;
+  border-radius: 4px;
+  min-width: 0;
+  margin-bottom: 0;
+}
 /* Align the full-width hero divider with the contained construction panel. */
 @media (min-width: 1200px) {
   .product-page { --product-column-inset: 28px; }
@@ -1021,8 +1033,7 @@ html { scroll-padding-top: calc(var(--header-height, 70px) + var(--section-tabs-
 
 /* Mobile product card: compact heading and touch-driven thumbnail strip. */
 @media (max-width:767px) {
- .product-page .product { border-top:1px solid var(--line); }
- .product-page .gallery { border-bottom:1px solid var(--line); }
+ .product-page .product { padding-inline: 16px; }
  .product-page #product-title { font-size:32px; line-height:1.125; }
  .product-page .product-description,.product-page .product-key-specs dt,.product-page .product-key-specs dd { font-size:14px; }
  .product-page .product-cost { font-size:24px; }
@@ -1280,8 +1291,16 @@ body:is(.product-page,.saws-page) .site :is(h1,h2,h3,h4) { letter-spacing:-0.5px
 .product-features { position:relative; border-top:0; }
 .product-features::before { content:""; position:absolute; top:0; left:calc(-1 * var(--summary-inset)); right:calc(-1 * var(--summary-inset)); height:1px; background:var(--line); }
 
+.product-page .product-summary {
+  padding: var(--summary-inset);
+}
+.product-page .product-summary .product-features {
+  margin-block-start: var(--summary-inset);
+  padding-block-start: var(--summary-inset);
+}
+
 /* Compact benefit rows with a small brand accent. */
-.product-features { list-style:none; margin-bottom:0; padding-left:0; gap:18px 24px; }
+.product-features { list-style:none; margin-bottom:0; padding-left:0; gap:22px 24px; }
 .product-features > li { position:relative; min-width:0; padding-left:12px; font-size:14px; line-height:20px; }
 .product-features > li::before { content:""; position:absolute; top:7px; left:0; width:5px; height:5px; background:var(--accent); }
 .product-features strong { display:block; font-weight:600; color:var(--ink); }
@@ -1605,7 +1624,15 @@ html:has(.product-page) { scroll-padding-top:calc(var(--header-height,70px) + 16
 .product-page { padding-bottom:0; }
 .product-page.has-bottom-section-nav { padding-bottom:var(--section-tabs-height,64px); }
 .product-page:not(.has-bottom-section-nav) .quick-actions { bottom:16px; }
-.product-page .breadcrumbs { padding-inline:var(--gutter); }
+.product-page .breadcrumbs {
+ padding-inline: var(--gutter);
+ background: var(--surface);
+ border-bottom: 0;
+}
+@media (min-width: 768px) {
+ .product-page .header { padding-inline: var(--gutter); }
+ .product-page .header .brand { padding-inline-start: 0; }
+}
 .product-page .consultation-copy { background:var(--ink); }
 .product-page #support-products { margin-top:40px; }
 /* Photo controls overlay the image instead of reserving a white footer. */
@@ -1667,7 +1694,6 @@ html:has(.product-page) { scroll-padding-top:calc(var(--header-height,70px) + 16
 }
 @media(min-width:1200px) and (max-width:1599px) { .product-page .equipment-support .support-card h3 { font-size:20px; } }
 .product-page .consultation-layout .consultation-copy { background:var(--ink); }
-@media(min-width:1400px) and (max-width:1599px) { .product-page .breadcrumbs { padding-inline:24px; } }
 @media(max-width:767px) { .product-page .breadcrumbs { padding-inline:16px; } }
 
 /* Latest card sizing and spacing refinements. */
@@ -1689,6 +1715,13 @@ html:has(.product-page) { scroll-padding-top:calc(var(--header-height,70px) + 16
 .product-page .product-section-nav.is-stuck a:not([aria-current="location"]) { background:transparent; color:#fff; }
 .product-page .product-section-nav.is-stuck a:not([aria-current="location"]):hover { background:rgb(255 255 255 / 12%); }
 .product-page .product-section-nav.is-stuck a[aria-current="location"] { background:var(--accent); color:#fff; }
+@media (min-width: 768px) {
+ .product-page .product { gap: 20px; }
+}
+@media (min-width: 1600px) {
+ .product-page .product { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+
 /* End the first desktop screen with the section tabs. */
 @media (min-width: 1200px) {
  .product-page .product {
