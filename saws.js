@@ -14,7 +14,14 @@
  try { const value=JSON.parse(localStorage.getItem('krom-cart')||'[]');cart=Array.isArray(value)?value.filter(x=>x&&typeof x.name==='string'&&Number.isFinite(x.price)&&x.quantity>0):[];compare=new Set(JSON.parse(localStorage.getItem(compareKey)||'[]').filter(id=>byId.has(id))); } catch {}
  const toast=message=>{clearTimeout(toastTimer);$('.toast').textContent=message;$('.toast').hidden=false;toastTimer=setTimeout(()=>$('.toast').hidden=true,3200);};
  function saveCart(){try{localStorage.setItem('krom-cart',JSON.stringify(cart));}catch{}const count=cart.reduce((sum,p)=>sum+p.quantity,0);$('.cart-count').hidden=count===0;$('.cart-count').textContent=count;}
- function saveCompare(){try{localStorage.setItem(compareKey,JSON.stringify([...compare]));}catch{}$$('[data-compare]').forEach(x=>x.checked=compare.has(x.dataset.compare));$('#compare-count').textContent=compare.size;$('.saws-compare-bar').hidden=!compare.size;}
+ function saveCompare() {
+  const bar = $('.saws-compare-bar');
+  if (!bar) return;
+  try { localStorage.setItem(compareKey, JSON.stringify([...compare])); } catch {}
+  $$('[data-compare]').forEach(input => input.checked = compare.has(input.dataset.compare));
+  $('#compare-count', bar).textContent = compare.size;
+  bar.hidden = !compare.size;
+ }
  const quick = $('.saw-quick-filters');
  const catalogProducts = cards.map(card => byId.get(card.dataset.card));
  const details = form && Object.fromEntries(Object.entries({construction: 'Тип', diameter: 'Диаметр'}).map(([key, characteristic]) => [

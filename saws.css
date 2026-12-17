@@ -303,11 +303,19 @@ body:has(dialog[open]) { overflow: hidden; }
  grid-template-columns: minmax(0, 1fr) auto;
  align-items: baseline;
  gap: 4px 16px;
- padding-block: 16px;
- border-bottom: 1px solid var(--line);
+ padding: 16px;
  text-align: left;
+ border-radius: 4px;
+ background: var(--surface);
 }
-.drills-page .saw-series-label { border-bottom: 0; }
+.saws-page .saw-series-group .client-product-copy h3 {
+ font-size: 16px;
+}
+.saws-page .saw-series-group .client-product-bottom > div {
+ font-size: 20px;
+ line-height: 1.2;
+ font-weight: 500;
+}
 .saw-series-label h2 { margin: 0; font-size: 20px; }
 .saw-series-label p { grid-column: 1 / -1; margin: 0; font-size: 14px; }
 .saw-series-break { display: none; }
@@ -385,10 +393,20 @@ body:has(.saw-series-drawer[open]) { overflow: hidden; }
   padding: 0;
   white-space: nowrap;
  }
+ .saws-page:not(.drills-page) .saw-series-group .client-product-bottom {
+  grid-template-columns: 116px 116px;
+ }
 }
 
 @media (min-width: 768px) {
- .drills-page .saw-series-group .drill-order { grid-template-columns: 88px 88px 116px; gap: 12px; }
+ .drills-page .saw-series-group .saw-card:not([hidden]) {
+  grid-template-columns: 108px minmax(0, 1fr) auto auto;
+ }
+ .drills-page .saw-series-group .drill-order {
+  grid-column: 4;
+  grid-template-columns: 88px 88px 116px;
+  gap: 12px;
+ }
  .saw-series-group .saw-card::after { content: none; }
  .saw-series-group .saw-card .client-buy { opacity: 1; }
 }
