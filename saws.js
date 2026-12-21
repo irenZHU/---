@@ -202,7 +202,13 @@
    return;
   }
   const detail=e.target.closest('[data-detail]');if(detail){e.preventDefault();showProduct(detail.dataset.detail);return;}
-  const q=e.target.closest('[data-qty]');if(q){const input=$('input',q.closest('.saw-quantity'));input.value=Math.min(Number(input.max)||999,Math.max(1,(Number(input.value)||1)+Number(q.dataset.qty)));return;}
+  const quantityStep = e.target.closest('[data-qty]');
+  if (quantityStep) {
+   const input = $('input', quantityStep.closest('.saw-quantity'));
+   const current = Number(input.value) || Number(input.min);
+   setQuantity(input, current + Number(quantityStep.dataset.qty));
+   return;
+  }
   const buy=e.target.closest('[data-buy]');
   if (buy) {
    const input = buy.closest('.saw-buy-row')?.querySelector('input');
@@ -236,13 +242,24 @@
   saveCart();
   toast('Добавлено в корзину: ' + quantity + ' шт.');
  }
+ function setQuantity(input, value) {
+  input.value = Math.max(Number(input.min), Math.min(Number(input.max) || 999, Math.floor(value)));
+ }
  grid.addEventListener('submit', event => {
-  const order = event.target.closest('[data-drill-order]');
+  const order = event.target.closest('[data-saw-order], [data-drill-order]');
   if (!order) return;
   event.preventDefault();
-  addToCart(order.dataset.drillOrder, order.elements.quantity.valueAsNumber);
+  const id = order.dataset.sawOrder ?? order.dataset.drillOrder;
+  const input = order.elements.quantity;
+  const quantity = input?.valueAsNumber ?? 1;
+  if (quantity === 0) {
+   toast('Укажите количество от 1');
+   input.focus();
+   return;
+  }
+  addToCart(id, quantity);
  });
- document.addEventListener('change',e=>{if(e.target.matches('[data-compare]')){const id=e.target.dataset.compare;if(e.target.checked)compare.add(id);else compare.delete(id);saveCompare();}if(e.target.matches('.saw-quantity input'))e.target.value=Math.max(1,Math.min(Number(e.target.max)||999,Math.floor(Number(e.target.value)||1)));});
+ document.addEventListener('change',e=>{if(e.target.matches('[data-compare]')){const id=e.target.dataset.compare;if(e.target.checked)compare.add(id);else compare.delete(id);saveCompare();}if(e.target.matches('.saw-quantity input'))setQuantity(e.target, Number(e.target.value) || Number(e.target.min));});
  $('.menu-toggle').addEventListener('click',e=>{if(matchMedia('(max-width:767px)').matches)return;const expanded=e.currentTarget.getAttribute('aria-expanded')!=='true';e.currentTarget.setAttribute('aria-expanded',expanded);$('#navigation').classList.toggle('is-open',expanded);});
  $$('#navigation a').forEach(a=>a.addEventListener('click',()=>{$('#navigation').classList.remove('is-open');$('.menu-toggle').setAttribute('aria-expanded','false');}));
  const header=$('.header');new ResizeObserver(()=>document.documentElement.style.setProperty('--header-height',header.getBoundingClientRect().height+'px')).observe(header);const onScroll=()=>header.classList.toggle('is-scrolled',scrollY>8);addEventListener('scroll',onScroll,{passive:true});onScroll();

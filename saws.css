@@ -31,6 +31,14 @@
 .saws-grid { display: grid; grid-template-columns: repeat(var(--catalog-columns),minmax(0,1fr)); gap: var(--catalog-gap); }
 .saw-card { min-width: 0; }
 .saw-card[hidden] { display: none; }
+.saw-series-group .saw-card:is(:hover, :focus-within) { background-color: #fff; }
+.saw-series-group .saw-card { transition: none; }
+.saw-series-group .saw-card:is(:hover, :focus-within)::after { transform: scaleX(0); }
+.saw-series-group .saw-card::after { transition: none; }
+@media (hover: hover) {
+ .saw-series-group .saw-card:hover { background-color: #f5f7f9; }
+ .saw-series-group .saw-card:hover::after { transform: scaleX(1); }
+}
 .saw-card .client-product-copy h3 a { color: inherit; text-decoration: none; background: none; }
 .saw-card .client-product-image img { filter: brightness(1.04); mix-blend-mode: multiply; }
 .saw-card .client-product-copy h3 { font-weight: 600; }
@@ -279,15 +287,25 @@ body:has(dialog[open]) { overflow: hidden; }
 .saw-series-group .saw-card .client-product-image { width: 108px; height: 108px; aspect-ratio: 1; }
 .drills-page .saw-series-group .saw-card .client-product-image { display: grid; place-items: center; }
 .drills-page .saw-series-group .client-product-image img { width: 94px; height: 94px; }
-.drills-page .drill-order { display: grid; grid-template-columns: minmax(max-content, 1fr) auto auto; gap: 8px; white-space: nowrap; }
-@media (max-width: 374px) {
- .drills-page .drill-order { grid-template-columns: 1fr auto; }
- .drill-order .client-buy { grid-column: 1 / -1; }
+:is(.saw-order, .drill-order) {
+ display: grid;
+ grid-template-columns: auto minmax(max-content, 1fr) auto;
+ gap: 8px;
+ white-space: nowrap;
 }
-.drill-quantity { display: flex; align-items: center; gap: 4px; font-size: 14px; }
-.drill-quantity input { width: 54px; height: 36px; border: 1px solid var(--line); border-radius: 4px; padding-inline: 6px; font: inherit; color: inherit; background: #fff; }
-.drill-quantity input:focus { outline: none; }
-.drill-quantity input:focus-visible { border-color: var(--ink); }
+@media (max-width: 374px) {
+ :is(.saw-order, .drill-order) { grid-template-columns: auto 1fr; }
+ :is(.saw-order, .drill-order) .client-buy { grid-column: 1 / -1; }
+}
+@media (min-width: 375px) and (max-width: 419px) {
+ .saw-order { grid-template-columns: auto 1fr; }
+ .saw-order .client-buy { grid-column: 1 / -1; }
+}
+.saw-quantity.catalog-order-quantity { height: 40px; align-items: center; gap: 0; }
+.saw-quantity.catalog-order-quantity button { width: 30px; height: 38px; }
+.saw-quantity.catalog-order-quantity input { width: 44px; font-size: 16px; font-weight: 600; }
+.catalog-order-quantity:focus-within { border-color: var(--ink); }
+.catalog-order-quantity :focus-visible { outline-offset: -2px; }
 @media (min-width: 768px) {
  .saws-filter-block { padding-bottom: 20px; }
  .saws-results > #saws-grid { row-gap: 32px; }
@@ -306,12 +324,13 @@ body:has(dialog[open]) { overflow: hidden; }
  padding: 16px;
  text-align: left;
  border-radius: 4px;
+ border-bottom: 2px solid var(--accent);
  background: var(--surface);
 }
 .saws-page .saw-series-group .client-product-copy h3 {
  font-size: 16px;
 }
-.saws-page .saw-series-group .client-product-bottom > div {
+.saws-page .saw-series-group .catalog-order-price {
  font-size: 20px;
  line-height: 1.2;
  font-weight: 500;
@@ -393,8 +412,18 @@ body:has(.saw-series-drawer[open]) { overflow: hidden; }
   padding: 0;
   white-space: nowrap;
  }
- .saws-page:not(.drills-page) .saw-series-group .client-product-bottom {
-  grid-template-columns: 116px 116px;
+ .saws-page:not(.drills-page) .saw-series-group .saw-card:not([hidden]) {
+  column-gap: 12px;
+ }
+ .saw-series-group .saw-order {
+  grid-template-columns: 106px 104px 116px;
+ }
+ .saw-series-group .saw-order .catalog-order-price {
+  justify-content: center;
+ }
+ .saw-series-group .saw-order:not(:has(.catalog-order-quantity)) .catalog-order-price { grid-column: 2; }
+ .saw-series-group .saw-order:not(:has(.catalog-order-quantity)) .client-buy {
+  grid-column: 3;
  }
 }
 
@@ -404,7 +433,7 @@ body:has(.saw-series-drawer[open]) { overflow: hidden; }
  }
  .drills-page .saw-series-group .drill-order {
   grid-column: 4;
-  grid-template-columns: 88px 88px 116px;
+  grid-template-columns: 106px 88px 116px;
   gap: 12px;
  }
  .saw-series-group .saw-card::after { content: none; }
