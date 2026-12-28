@@ -50,9 +50,9 @@
  function clearQuick() {
   quickKeys.forEach(key => selectQuickOption(key, ''));
  }
- quick.addEventListener('click', event => {
+ document.addEventListener('click', event => {
   const option = event.target.closest('[data-quick-option]');
-  if (option) {
+  if (quickOptions.includes(option)) {
    const pressed = option.getAttribute('aria-pressed') === 'true';
    selectQuickOption(option.dataset.quickOption, pressed ? '' : option.value);
    updateFilters();
@@ -67,6 +67,7 @@
   const active = quickOptions.filter(button => button.value && button.getAttribute('aria-pressed') === 'true');
   const values = Object.fromEntries(active.map(button => [button.dataset.quickOption, button.value]));
   resetQuick.hidden = active.length === 0;
+  renderQuickChips(active);
   const params = new URLSearchParams(location.search);
   quickKeys.forEach(key => values[key] ? params.set(key, values[key]) : params.delete(key));
   if (location.protocol !== 'file:') history.replaceState(null, '', location.pathname + (params.size ? '?' + params : '') + location.hash);
@@ -129,43 +130,90 @@
   $$('.saw-series-group', grid).forEach(group => {
    group.hidden = !$('[data-card]:not([hidden])', group);
   });
-  $('.saws-empty').hidden = cards.some(card => !card.hidden);
+  const count=cards.filter(card=>!card.hidden).length;
+  $('.saws-empty').hidden = count>0;
+  applyButton.textContent='Показать товары: '+count;
  }
  // A single form is moved into the mobile drawer, preserving desktop filtering.
- const filterDrawer=$('#saws-filter-drawer'), filterButton=$('.saws-filter-button');
- if (form) {
- const formHome=document.createComment('desktop filters');form.before(formHome);
+ let filterDrawer=$('#saws-filter-drawer'), filterButton=$('.saws-filter-button');
  const mobileFilters=matchMedia('(max-width:767px)');
- let filterSnapshot=[], drawerClosing=false;
- const filterInputs=()=>$$('input',form);
- function restoreFilters(){filterSnapshot.forEach(({input,value,checked})=>{input.value=value;input.checked=checked;});}
- function closeFilterDrawer(apply=false,immediate=false){
-  if(!filterDrawer.open||drawerClosing)return;
-  drawerClosing=true;
-  if(apply)updateFilters();else restoreFilters();
+ const groups=$('.saw-quick-groups',quick);
+ const mobileSummary=document.createElement('div');
+ mobileSummary.className='mobile-filter-summary';
+ mobileSummary.innerHTML='<div class="mobile-filter-chips"></div>';
+ quick.append(mobileSummary);
+ const quickFieldsets=$$('fieldset',groups);
+ const compactKeys=quickKeys.slice(1);
+ if (!filterDrawer) {
+  quick.insertAdjacentHTML('afterend', '<dialog id="saws-filter-drawer" aria-labelledby="saws-filter-title"><header class="saws-filter-drawer-head"><h2 id="saws-filter-title">Фильтры</h2><button type="button" class="menu-toggle" data-filter-drawer-close aria-label="Закрыть фильтры" aria-expanded="true"><span class="menu-toggle-lines" aria-hidden="true"><i></i><i></i><i></i></span></button></header><div class="saws-filter-drawer-body"></div><footer class="saws-filter-drawer-footer"><button type="button" class="saw-link" data-reset-quick>Сбросить всё</button><button type="button" class="button">Показать товары</button></footer></dialog>');
+  mobileSummary.insertAdjacentHTML('afterbegin','<button type="button" class="saws-filter-button" aria-haspopup="dialog" aria-controls="saws-filter-drawer" aria-expanded="false" aria-label="Открыть фильтры"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 7h5m5 0h8M3 17h10m5 0h3"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg></button>');
+  filterDrawer=$('#saws-filter-drawer');
+  filterButton=$('.saws-filter-button');
+ }
+ const drawerBody=$('.saws-filter-drawer-body',filterDrawer);
+ const applyButton=$('.saws-filter-drawer-footer .button',filterDrawer);
+ const formHome=document.createComment('desktop filters');
+ form?.before(formHome);
+ let filterSnapshot=[], quickSnapshot=[];
+ const filterInputs=()=>form ? $$('input',form) : [];
+ function renderQuickChips(active){
+  $('.mobile-filter-chips',mobileSummary).replaceChildren(...active.filter(b=>compactKeys.includes(b.dataset.quickOption)).map(option=>{
+   const chip=document.createElement('button');
+   chip.type='button';
+   chip.textContent=option.textContent.trim()+' ×';
+   chip.setAttribute('aria-label','Убрать фильтр: '+option.textContent.trim());
+   chip.addEventListener('click',()=>{selectQuickOption(option.dataset.quickOption,'');updateFilters();filterButton.focus();});
+   return chip;
+  }));
+ }
+ function closeFilterDrawer(apply=false){
+  if(!filterDrawer.open)return;
+  if(!apply){
+   filterSnapshot.forEach(({input,value,checked})=>{input.value=value;input.checked=checked;});
+   quickSnapshot.forEach(([key,value])=>selectQuickOption(key,value));
+  }
+  filterDrawer.close();
   filterButton.setAttribute('aria-expanded','false');
-  const finish=()=>{filterDrawer.close();filterDrawer.classList.remove('is-closing');drawerClosing=false;};
-  if(immediate||matchMedia('(prefers-reduced-motion:reduce)').matches)finish();
-  else{filterDrawer.classList.add('is-closing');setTimeout(finish,240);}
+  if(mobileFilters.matches)placeFilters();
+  updateFilters();
  }
  function placeFilters(){
-  if(!mobileFilters.matches){closeFilterDrawer(false,true);formHome.after(form);closeFilters();}
-  else $('.saws-filter-drawer-body').append(form);
+  if(!mobileFilters.matches){
+   closeFilterDrawer();
+   groups.append(...quickFieldsets);
+   if(form){formHome.after(form);closeFilters();}
+  }else{
+   if(!filterDrawer.open)groups.append(quickFieldsets[0]);
+   drawerBody.prepend(...quickFieldsets.slice(filterDrawer.open?0:1));
+   if(form)drawerBody.append(form);
+  }
  }
  filterButton.addEventListener('click',()=>{
   if(!mobileFilters.matches)return;
   filterSnapshot=filterInputs().map(input=>({input,value:input.value,checked:input.checked}));
-  closeFilters();filterDrawer.showModal();filterButton.setAttribute('aria-expanded','true');
-  const first=$('[data-filter-toggle]:not(:disabled)',form);first.setAttribute('aria-expanded','true');document.getElementById(first.getAttribute('aria-controls')).hidden=false;
+  quickSnapshot=quickKeys.map(key=>[key,quickOptions.find(b=>b.dataset.quickOption===key&&b.getAttribute('aria-pressed')==='true')?.value]);
+  closeFilters();
+  filterDrawer.showModal();
+  filterButton.setAttribute('aria-expanded','true');
+  placeFilters();
+  const heading=$('#saws-filter-title',filterDrawer);
+  heading.tabIndex=-1;
+  heading.focus({preventScroll:true});
  });
- $('[data-filter-drawer-close]').addEventListener('click',()=>closeFilterDrawer());
+ $('[data-filter-drawer-close]',filterDrawer).addEventListener('click',()=>closeFilterDrawer());
  filterDrawer.addEventListener('cancel',e=>{e.preventDefault();closeFilterDrawer();});
- filterDrawer.addEventListener('click',e=>{if(e.target!==filterDrawer)return;const r=filterDrawer.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right)closeFilterDrawer();});
- mobileFilters.addEventListener('change',placeFilters);placeFilters();
- form.addEventListener('input',e=>{if(e.target.type==='number'&&!filterDrawer.open)updateFilters();});
- form.addEventListener('change',()=>{if(!filterDrawer.open)updateFilters();});
- form.addEventListener('submit',e=>{e.preventDefault();if(filterDrawer.open)closeFilterDrawer(true);else{updateFilters();closeFilters();}});
- form.addEventListener('reset',()=>setTimeout(()=>{if(!filterDrawer.open)updateFilters();},0));search.addEventListener('input',updateFilters);
+ filterDrawer.addEventListener('click',e=>{
+  if(e.target===filterDrawer&&e.clientX>filterDrawer.getBoundingClientRect().right)closeFilterDrawer();
+ });
+ mobileFilters.addEventListener('change',placeFilters);
+ placeFilters();
+ if(!form)applyButton.addEventListener('click',()=>closeFilterDrawer(true));
+ if(form){
+  form.addEventListener('input',e=>{if(e.target.type==='number')updateFilters();});
+  form.addEventListener('change',updateFilters);
+  form.addEventListener('submit',e=>{e.preventDefault();if(filterDrawer.open)closeFilterDrawer(true);else{updateFilters();closeFilters();}});
+  form.addEventListener('reset',()=>setTimeout(()=>{if(filterDrawer.open)clearQuick();updateFilters();},0));
+  search.addEventListener('input',updateFilters);
  }
  function openDialog(markup,title){content.innerHTML=markup;dialog.setAttribute('aria-label',title);if(!dialog.open)dialog.showModal();dialog.scrollTop=0;}
  function closeProductHash(){if(location.hash.startsWith('#product-'))history.replaceState(null,'',location.pathname+location.search);}
