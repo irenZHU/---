@@ -736,3 +736,11 @@ if(customerData){
   if(event.target.closest('[data-customer-open]'))open(`<h2>${escapeHTML(review.name)}</h2><p>${escapeHTML(review.region)} · ${escapeHTML(review.industry)}</p><p>${escapeHTML(review.text)}</p><p>Модель: ${escapeHTML(review.model)}</p>`);
  });
 }
+
+document.querySelector('.description-more')?.addEventListener('click', event => {
+  const button = event.currentTarget;
+  const expand = button.getAttribute('aria-expanded') !== 'true';
+  button.setAttribute('aria-expanded', String(expand));
+  button.querySelector('.support-link-label span').textContent = expand ? 'Свернуть' : 'Показать ещё';
+  if (!expand) button.scrollIntoView({ block: 'nearest' });
+});

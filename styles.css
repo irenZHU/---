@@ -1203,10 +1203,18 @@ html { scroll-padding-top: calc(var(--header-height, 70px) + var(--section-tabs-
 /* Main offer: comparison below the title, equipment before the price. */
 .product-page .product-heading .product-main-compare { padding:0; margin-top:12px; }
 .product-page .product-cost { font-size:32px; }
+.mobile-cost, .mobile-points { display: none; }
 @media (max-width: 767px) {
+  .product-page .mobile-points { display: inline; }
+  .product-page .product-offer .product-features, .product-page #faq .faq-assistance { display: none; }
   .product-page .product-price-line { display: flex; }
   .product-page .product-cost { display: none; }
-  .product-page .product-price-line .product-bonus { margin-inline-start: 0; }
+  .product-page .product-price-line { align-items: flex-start; justify-content: space-between; column-gap: 6px; }
+  .product-page .mobile-cost { display: grid; gap: 4px; white-space: nowrap; }
+  .mobile-cost strong { font-size: clamp(19px, 6vw, 32px); line-height: 24px; font-weight: 600; }
+  .mobile-cost span { color: var(--accent); font-size: clamp(12px, 3.25vw, 16px); line-height: 1.3; }
+  .product-page .product-price-line .product-bonus { margin: 0; gap: clamp(5px, 2vw, 10px); font-size: clamp(12px, 3.5vw, 16px); }
+  .product-price-line .desktop-points, .product-buybar .desktop-price { display: none; }
   .product-page .product-buybar {
     inset: auto 0 0;
     justify-content: start;
@@ -1691,11 +1699,12 @@ html:has(.product-page) { scroll-padding-top:calc(var(--header-height,70px) + 16
 @media(max-width:767px) {
  .product-page .construction-media .construction-photo { flex: 0 0 auto; }
  .product-page .construction-media .construction-photo-nav {
-   position: static;
-   padding: 0 8px 12px;
+   inset-inline: 8px 56px;
+   padding: 0;
    gap: 8px;
+   pointer-events: none;
  }
- .product-page .construction-photo-nav .gallery-step { width: 40px; height: 40px; }
+ .product-page .construction-photo-nav .gallery-step { width: 40px; height: 40px; pointer-events: auto; }
  .product-page .construction-photo-count { min-width:80px; padding:8px; font-size:12px; }
 }
 
@@ -1762,6 +1771,11 @@ html:has(.product-page) { scroll-padding-top:calc(var(--header-height,70px) + 16
 .product-page .equipment-video-play svg { width:20px; height:20px; }
 .product-page .client-expert-number { font-size:24px; }
 .product-page .product-content-container > .construction { padding-top:16px; }
+@media (max-width:767px) {
+  .product-page .product-content-container > .construction { padding-top:calc(var(--section-space) - 8px); }
+  .product-page .product-content-container > .equipment-support { padding-bottom:30px; }
+  .product-page .product-content-container > .equipment-consultation { padding-top:30px; }
+}
 .product-page .equipment-consultation .consultation-layout { gap:20px; background:transparent; }
 .product-page .consultation-main,.product-page .consultation-copy { border-radius:4px; overflow:hidden; }
 @media(min-width:1600px) { .product-page .equipment-specifications-heading h3 { font-size:24px; } }
@@ -1986,4 +2000,36 @@ body:has(.zoom-dialog[open]) { overflow:hidden; }
   body.product-page [data-client-slider] :is([data-card-track], .client-slider) {
     gap: 8px;
   }
+}
+
+.description-more { display:none; }
+@media (max-width:767px) {
+  .product-page .description-more { display:flex; align-items:center; align-self:flex-start; gap:10px; min-height:40px; margin:8px 0 16px; font-size:14px; }
+  .description-more img { transform:rotate(90deg); }
+  .description-more[aria-expanded=true] img { transform:rotate(270deg); }
+  .equipment-description-copy:has(.description-more[aria-expanded=false]) #description-rest { display:none; }
+  .product-page .equipment-description-copy #description-rest { margin-bottom:0; }
+}
+
+@media (max-width:767px) {
+  .product-page .equipment-video-card > #equipment-video-panel { order:-1; }
+  .product-page .product-content-container > #after-sales { padding-top:var(--section-space); }
+  .product-page #support-products { margin-top:var(--section-space); }
+  .product-page .product-content-container > #experts { padding-bottom:calc(var(--section-space) - 7px); }
+}
+@media (max-width:767px) { .product-page #faq .faq-list { padding-bottom:0; } }
+@media (max-width:767px) {
+  .product-page #support-products .client-related-tabs { padding-inline:0; }
+  .product-page .client-related .client-product-head .client-favorite { display:none; }
+}
+@media (max-width:767px) {
+  .product-page #preparation .client-pagination:not([hidden]) { display:flex; gap:4px; margin-top:20px; }
+  .product-page #preparation .client-pagination button { width:14px; }
+  .product-page #preparation .client-pagination button::before { left:2px; }
+  .product-page #preparation .preparation-footer { margin-top:0; }
+  .product-page #preparation .preparation-slider { margin-bottom:0; }
+}
+@media (max-width:767px) {
+  .product-page .product-content-container > #material-panel { padding-bottom:var(--section-space); }
+  .product-page #preparation .preparation-footer { margin-top:-4px; }
 }
