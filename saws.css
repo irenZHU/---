@@ -652,3 +652,69 @@ body:has(.saw-series-drawer[open]) { overflow: hidden; }
  .saw-catalog-promo-copy h2 { font-size: 24px; line-height: 1.2; }
  .saws-page .saw-catalog-promo-copy .saw-catalog-promo-lead { line-height: 1.2; }
 }
+
+/* Mobile catalog cards follow the approved saw and drill layouts. */
+@media (max-width: 767px) {
+ .saws-page .saw-series-panel > .saws-grid {
+  gap: 8px;
+  background: transparent;
+ }
+ .saws-page .saw-series-group .saw-card:not([hidden]) {
+  --catalog-thumb-width: clamp(76px, 29%, 120px);
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+ }
+ .saws-page .saw-card .client-product-copy > h3 + p:not(.saw-audit-spec) { display: none; }
+ .saws-page .saw-card .catalog-order-price { font-size: clamp(17px, 5vw, 24px); }
+ .saws-page .saw-card .catalog-order-quantity button { width: clamp(30px, 9vw, 44px); }
+ .saws-page .saw-card .catalog-order-quantity input { width: 28px; }
+ .saws-page .saw-series-group .saw-card .client-product-image { align-self: center; }
+
+ .saws-page:not(.drills-page) .saw-series-group .saw-card:not([hidden]) {
+  grid-template-columns: var(--catalog-thumb-width) minmax(0, 1fr) auto;
+ }
+ .saws-page:not(.drills-page) .saw-card .client-product-image {
+  grid-row: 1 / span 2;
+ }
+ .saws-page:not(.drills-page) .saw-card .client-product-copy { grid-column: 2 / -1; }
+ .saws-page:not(.drills-page) .saw-card .saw-order { display: contents; }
+ .saws-page .saw-card .saw-order .catalog-order-price {
+  grid-column: 2;
+  align-self: end;
+  white-space: nowrap;
+ }
+ .saws-page .saw-card .saw-order .client-product-compare {
+  grid-column: 3;
+  align-self: end;
+  margin: 0;
+  padding: 0;
+ }
+ .saws-page .saw-card .saw-order .catalog-order-quantity {
+  grid-column: 1;
+  justify-self: stretch;
+ }
+ .saws-page .saw-card .saw-order .catalog-order-quantity button { flex: 1; min-width: 0; }
+ .saws-page .saw-card .saw-order .client-buy { grid-column: 2 / -1; }
+ .saws-page .saw-card .saw-order:not(:has(.catalog-order-quantity)) .client-buy { grid-column: 1 / -1; }
+
+ .drills-page .saw-card .client-product-image { grid-row: 1 / span 2; }
+ .drills-page .saw-card .client-product-copy .mobile-catalog-spec { display: none; }
+ .saws-page.drills-page .saw-card .client-product-copy .saw-audit-spec { display: block; }
+ .drills-page .saw-card .drill-order:has(.catalog-order-quantity) {
+  grid-column: 2;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+ }
+ .drills-page .saw-card .drill-order:has(.catalog-order-quantity) .client-buy { grid-column: 1 / -1; }
+}
+
+@media (max-width: 767px) {
+ .saws-page .saw-card .saw-order:has(.catalog-order-quantity) .client-buy {
+  grid-column: 2 / -1;
+  grid-row: 3;
+ }
+ .saws-page .saw-card .saw-order:has(.catalog-order-quantity) :is(.catalog-order-price, .client-product-compare) { grid-row: 2; }
+ .saws-page .saw-card .saw-order:has(.catalog-order-quantity) .catalog-order-quantity { grid-row: 3; }
+}
