@@ -718,3 +718,11 @@ body:has(.saw-series-drawer[open]) { overflow: hidden; }
 @media (max-width: 767px) {
  .drills-page .saw-series-group .saw-card .client-product-image img { transform: scale(1.1); }
 }
+
+@media (max-width: 767px) {
+ .saws-page .saw-card :is(.saw-order, .drill-order) .catalog-order-price {
+  align-self: center;
+  justify-self: center;
+  text-align: center;
+ }
+}
