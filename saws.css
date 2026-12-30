@@ -493,10 +493,7 @@ body:has(.saw-series-drawer[open]) { overflow: hidden; }
   grid-template-columns: minmax(0, 1fr) max-content;
   align-items: center;
  }
- .saws-page .saw-card .catalog-order-price {
-  grid-column: 1;
-  font-weight: 600;
- }
+ .saws-page .saw-card .catalog-order-price { grid-column: 1; }
  .saws-page .saw-card .catalog-order-quantity {
   grid-column: 2;
   min-height: 44px;
@@ -667,7 +664,6 @@ body:has(.saw-series-drawer[open]) { overflow: hidden; }
   background: #fff;
  }
  .saws-page .saw-card .client-product-copy > h3 + p:not(.saw-audit-spec) { display: none; }
- .saws-page .saw-card .catalog-order-price { font-size: clamp(17px, 5vw, 24px); }
  .saws-page .saw-card .catalog-order-quantity button { width: clamp(30px, 9vw, 44px); }
  .saws-page .saw-card .catalog-order-quantity input { width: 28px; }
  .saws-page .saw-series-group .saw-card .client-product-image { align-self: center; }
