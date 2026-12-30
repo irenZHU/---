@@ -725,4 +725,8 @@ body:has(.saw-series-drawer[open]) { overflow: hidden; }
   justify-self: center;
   text-align: center;
  }
+ .saws-page .saw-card .saw-order .catalog-order-price {
+  justify-self: start;
+  text-align: start;
+ }
 }
