@@ -334,7 +334,7 @@ body:has(dialog[open]) { overflow: hidden; }
 .saws-page .saw-series-group .catalog-order-price {
  font-size: 20px;
  line-height: 1.2;
- font-weight: 500;
+ font-weight: 600;
 }
 .saw-series-label h2 { margin: 0; font-size: 20px; }
 .saw-series-label p { grid-column: 1 / -1; margin: 0; font-size: 14px; }
@@ -713,4 +713,8 @@ body:has(.saw-series-drawer[open]) { overflow: hidden; }
  }
  .saws-page .saw-card .saw-order:has(.catalog-order-quantity) :is(.catalog-order-price, .client-product-compare) { grid-row: 2; }
  .saws-page .saw-card .saw-order:has(.catalog-order-quantity) .catalog-order-quantity { grid-row: 3; }
+}
+
+@media (max-width: 767px) {
+ .drills-page .saw-series-group .saw-card .client-product-image img { transform: scale(1.1); }
 }
